@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>בדיקת סריקת ברקוד</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 17px/1.5 Arial, sans-serif; color: #17212b; background: #f3f5f7; }
+  main { max-width: 520px; margin: auto; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  h2 { font-size: 18px; margin: 20px 0 8px; }
+  label { display: block; font-weight: bold; margin-bottom: 4px; }
+  input[type=text] { width: 100%; padding: 12px; font-size: 17px; border: 1px solid #8a97a3; border-radius: 8px; background: #fff; color: inherit; }
+  button, .filebtn { display: block; width: 100%; min-height: 50px; margin-top: 10px; padding: 12px; font: bold 17px Arial, sans-serif; text-align: center; border: 1px solid #0b5c56; border-radius: 8px; background: #fff; color: #0b5c56; cursor: pointer; }
+  button.main { background: #0b5c56; color: #fff; }
+  button:disabled { opacity: .5; }
+  .filebtn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #reader { margin-top: 12px; border-radius: 8px; overflow: hidden; background: #000; }
+  #reader:empty { margin-top: 0; }
+  #last { margin-top: 12px; padding: 12px; border-radius: 8px; background: #fff; border: 2px solid #ccd3d9; }
+  #last.hit { border-color: #12805c; background: #e4f6ee; }
+  #last b { font-size: 22px; }
+  #error { margin-top: 12px; padding: 12px; border-radius: 8px; background: #fdeaea; color: #8c1d1d; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; background: #fff; }
+  th, td { padding: 8px; border-bottom: 1px solid #dde2e6; text-align: right; overflow-wrap: anywhere; }
+  #status { min-height: 26px; margin-top: 8px; font-weight: bold; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>בדיקת סריקת ברקוד</h1>
+  <label for="device">שם המכשיר</label>
+  <input type="text" id="device" maxlength="60" placeholder="לדוגמה: אייפון 13 של דני">
+
+  <button id="toggle" class="main">הפעל מצלמה</button>
+  <div id="reader"></div>
+  <div id="last" aria-live="polite">עדיין לא נסרק ברקוד</div>
+  <div id="error" role="alert" hidden></div>
+
+  <label class="filebtn">המצלמה לא עובדת? צלם תמונה של הברקוד
+    <input type="file" id="photo" accept="image/*" capture="environment">
+  </label>
+
+  <h2>נסרקו: <span id="total">0</span></h2>
+  <table>
+    <thead><tr><th>ברקוד</th><th>סוג</th><th>כמות</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <button id="undo" disabled>בטל סריקה אחרונה</button>
+  <button id="save" class="main">שמור תוצאות בגיליון</button>
+  <div id="status" aria-live="polite"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+  // הדבק כאן, בין הגרשיים, את הקישור של אפליקציית האינטרנט מ-Apps Script (מסתיים ב-/exec)
+  var API_URL = 'https://script.google.com/macros/s/AKfycby1kK8DPO46Lxy1_qDh8e-dEO7gh2Uzlpml7QzBHQmN2RPKzjV51IrThWPOKVkrx0Fd/exec';
+
+  var REPEAT_MS = 1500; // הברקוד צריך לצאת מהתמונה לפרק הזמן הזה לפני שייספר שוב
+  var $ = function (id) { return document.getElementById(id); };
+  var scanner = null, running = false, startedAt = 0, firstScan = '', lastError = '', audio = null;
+  var history = [], lastSeen = {};
+
+  function showError(err) {
+    var raw = String((err && (err.message || err.name)) || err || 'שגיאה לא ידועה');
+    lastError = raw;
+    var text = 'לא הצלחתי להפעיל את המצלמה.';
+    if (/NotAllowed|Permission|denied/i.test(raw)) text = 'הגישה למצלמה נחסמה. אשר מצלמה בהגדרות הדפדפן לאתר הזה ונסה שוב.';
+    else if (/NotFound|no camera/i.test(raw)) text = 'לא נמצאה מצלמה במכשיר.';
+    else if (/NotReadable|in use/i.test(raw)) text = 'המצלמה תפוסה. סגור אפליקציות אחרות שמשתמשות בה ונסה שוב.';
+    $('error').textContent = text + ' (' + raw + ')';
+    $('error').hidden = false;
+    if (/NotAllowed|Permission|denied/i.test(raw)) diagnose(raw);
+  }
+
+  // מבדיל בין חסימה של Apps Script עצמו לבין הרשאה שהמשתמש יכול לאשר
+  function diagnose(raw) {
+    var policy = document.permissionsPolicy || document.featurePolicy;
+    var allowed = policy && policy.allowsFeature ? policy.allowsFeature('camera') : null;
+    var ask = navigator.permissions && navigator.permissions.query
+      ? navigator.permissions.query({ name: 'camera' }).then(function (r) { return r.state; }, function () { return 'unknown'; })
+      : Promise.resolve('unknown');
+    ask.then(function (state) {
+      var text;
+      if (allowed === false) text = 'אבחון א: האתר חוסם מצלמה חיה בדף הזה.';
+      else if (state === 'denied') text = 'אבחון ב: המצלמה חסומה לאתר הזה בדפדפן. אשר אותה בהגדרות האתר, רענן ונסה שוב.';
+      else if (state === 'prompt') text = 'אבחון ג: הבקשה לא אושרה. לחץ שוב על "הפעל מצלמה" ובחר "אישור".';
+      else text = 'אבחון ד: הסיבה לא ברורה. בדוק שלדפדפן יש הרשאת מצלמה בהגדרות הטלפון.';
+      var detail = 'policy=' + allowed + ', permission=' + state;
+      lastError = raw + ' | ' + detail;
+      $('error').textContent = text + ' (' + detail + ')';
+    });
+  }
+  function clearError() { $('error').hidden = true; }
+
+  function getScanner() {
+    if (scanner) return scanner;
+    if (typeof Html5Qrcode === 'undefined') throw new Error('ספריית הסריקה לא נטענה. בדוק את החיבור לאינטרנט.');
+    var F = Html5QrcodeSupportedFormats;
+    scanner = new Html5Qrcode('reader', {
+      verbose: false,
+      useBarCodeDetectorIfSupported: true,
+      formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF, F.QR_CODE]
+    });
+    return scanner;
+  }
+
+  function beep() {
+    try {
+      if (navigator.vibrate) navigator.vibrate(80);
+      if (!audio) return;
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = 1100; g.gain.value = 0.15;
+      o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + 0.1);
+    } catch (e) { /* צליל הוא תוספת בלבד */ }
+  }
+
+  function add(code, format, method) {
+    history.push({ code: code, format: format, method: method });
+    if (firstScan === '' && startedAt && method === 'מצלמה חיה') firstScan = ((Date.now() - startedAt) / 1000).toFixed(1);
+    beep();
+    render();
+    $('last').classList.add('hit');
+    setTimeout(function () { $('last').classList.remove('hit'); }, 500);
+  }
+
+  function formatName(result) {
+    return (result && result.result && result.result.format && result.result.format.formatName) || '';
+  }
+
+  function onLive(code, result) {
+    var now = Date.now(), prev = lastSeen[code];
+    lastSeen[code] = now;
+    if (prev && now - prev < REPEAT_MS) return;
+    add(code, formatName(result), 'מצלמה חיה');
+  }
+
+  function summary() {
+    var map = {}, list = [];
+    history.forEach(function (h) {
+      var key = h.method + '|' + h.code;
+      if (!map[key]) { map[key] = { code: h.code, format: h.format, method: h.method, count: 0 }; list.push(map[key]); }
+      map[key].count++;
+    });
+    return list;
+  }
+
+  function render() {
+    $('total').textContent = history.length;
+    $('undo').disabled = !history.length;
+    var last = history[history.length - 1];
+    $('last').textContent = last ? 'ברקוד אחרון: ' : 'עדיין לא נסרק ברקוד';
+    if (last) {
+      var b = document.createElement('b');
+      b.dir = 'ltr'; b.textContent = last.code;
+      $('last').appendChild(b);
+    }
+    $('rows').textContent = '';
+    summary().forEach(function (s) {
+      var tr = document.createElement('tr');
+      [s.code, s.format, s.count].forEach(function (v) {
+        var td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
+      });
+      $('rows').appendChild(tr);
+    });
+  }
+
+  function start() {
+    clearError();
+    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (audio && audio.state === 'suspended') audio.resume();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showError('הדפדפן לא מאפשר מצלמה בדף הזה. פתח את הקישור ב-Chrome או ב-Safari.');
+      return Promise.resolve();
+    }
+    startedAt = Date.now();
+    return getScanner().start(
+      { facingMode: 'environment' },
+      { fps: 12, qrbox: function (w, h) { return { width: Math.max(50, Math.floor(w * 0.9)), height: Math.max(50, Math.floor(h * 0.5)) }; } },
+      onLive,
+      function () { /* אין ברקוד בפריים הזה */ }
+    ).then(function () { running = true; $('toggle').textContent = 'עצור מצלמה'; });
+  }
+
+  function stop() {
+    if (!running) return Promise.resolve();
+    return scanner.stop().then(function () {
+      running = false; scanner.clear(); $('toggle').textContent = 'הפעל מצלמה';
+    });
+  }
+
+  $('toggle').onclick = function () {
+    $('toggle').disabled = true;
+    Promise.resolve().then(running ? stop : start).catch(showError)
+      .then(function () { $('toggle').disabled = false; });
+  };
+
+  $('photo').onchange = function () {
+    var file = this.files[0];
+    this.value = '';
+    if (!file) return;
+    clearError();
+    stop().then(function () { return getScanner().scanFileV2(file, false); })
+      .then(function (r) { add(r.decodedText, formatName(r), 'תמונה'); })
+      .catch(function (e) {
+        lastError = 'תמונה: ' + String((e && e.message) || e);
+        $('error').textContent = 'לא זוהה ברקוד בתמונה. צלם מקרוב, ישר ובאור טוב.';
+        $('error').hidden = false;
+      });
+  };
+
+  $('undo').onclick = function () { history.pop(); render(); };
+
+  function send(report) {
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL)) {
+      return Promise.reject(new Error('לא הוגדר קישור תקין ל-Apps Script בתחילת הקוד'));
+    }
+    // בלי כותרת Content-Type מיוחדת, כי Apps Script לא עונה לבקשות CORS מקדימות
+    return fetch(API_URL, { method: 'POST', body: JSON.stringify(report) })
+      .then(function (res) { return res.json(); })
+      .then(function (out) { if (!out.ok) throw new Error(out.error); });
+  }
+
+  $('save').onclick = function () {
+    var device = $('device').value.trim();
+    if (!device) { $('status').textContent = 'כתוב קודם את שם המכשיר'; $('device').focus(); return; }
+    $('save').disabled = true;
+    $('status').textContent = 'שומר...';
+    send({ device: device, items: summary(), firstScanSeconds: firstScan, error: lastError, userAgent: navigator.userAgent })
+      .then(function () { $('status').textContent = 'התוצאות נשמרו בגיליון'; })
+      .catch(function (e) { $('status').textContent = 'השמירה נכשלה: ' + e.message; })
+      .then(function () { $('save').disabled = false; });
+  };
+})();
+</script>
+</body>
+</html>
