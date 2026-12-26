@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d1d1b">
+<title>שופ לייט | ספירת מלאי</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+  :root { --ink: #1d1d1b; --panel: #2a2a27; --line: #45443e; --light: #fec504; --text: #fbf8ee; --soft: #bdb9aa; --bad: #ff9c8f; --good: #8fe0a4; }
+  * { box-sizing: border-box; }
+  html { background: var(--ink); color-scheme: dark; }
+  body { margin: 0; font: 400 16px/1.45 Rubik, Arial, sans-serif; color: var(--text); }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  h1, h2, h3, p, ul { margin: 0; padding: 0; }
+  h1 { font-size: 22px; line-height: 1.25; } h2 { font-size: 18px; }
+  ul { list-style: none; }
+  .soft { color: var(--soft); } .small { font-size: 14px; }
+  .num { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+
+  .wrap { max-width: 560px; margin: auto; padding-inline: 16px; }
+  #app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
+  header img { display: block; height: 46px; width: auto; }
+  .me { display: flex; align-items: center; gap: 4px; }
+  #link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--soft); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  #link i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--soft); }
+  #link.on i { background: var(--good); } #link.wait i { background: var(--light); }
+  #link.off { color: var(--bad); } #link.off i { background: var(--bad); }
+  .banner { margin-bottom: 12px; padding: 11px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--light); }
+
+  /* כפתורים ושדות */
+  .btn { min-height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--light); background: transparent; color: var(--light); font-weight: 500; }
+  .btn.main { background: var(--light); color: var(--ink); font-weight: 700; }
+  .btn.bad { border-color: var(--bad); color: var(--bad); }
+  .btn.quiet { border-color: var(--line); color: var(--text); }
+  .btn.wide { width: 100%; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; } .btns > .btn { flex: 1 1 40%; padding-inline: 8px; }
+  .textbtn { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--light); text-decoration: underline; text-underline-offset: 4px; }
+  .field { display: block; margin-bottom: 14px; } .field > span { display: block; margin-bottom: 5px; color: var(--soft); }
+  .input { width: 100%; height: 50px; padding: 0 14px; font-size: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .input::placeholder { color: var(--soft); }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 44px; } .check input { width: 22px; height: 22px; accent-color: var(--light); }
+  .error { color: var(--bad); overflow-wrap: anywhere; }
+
+  /* כניסה */
+  #login { min-height: 100dvh; display: grid; align-content: center; padding-block: 24px; }
+  #login img { height: 84px; margin: 0 auto 28px; display: block; }
+  #login h1 { margin-bottom: 18px; text-align: center; }
+
+  /* חלון הסריקה: מה שרואים בו הוא בדיוק מה שנסרק */
+  #window { position: relative; height: 150px; border-radius: 18px; overflow: hidden; background: #000; border: 3px solid var(--line); transition: border-color .15s; }
+  #window.live { border-color: var(--light); } #window.hit { border-color: var(--good); }
+  #window > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #window.live::after { content: ""; position: absolute; inset-inline: 8%; top: 50%; height: 2px; margin-top: -1px; background: var(--light); }
+  #idle { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 16px; color: var(--soft); background: var(--panel); }
+  #lib { position: absolute; top: 50%; left: 50%; width: 300%; transform: translate(-50%, -50%) scale(.33334); }
+  #lib video { display: block; } #lib #qr-shaded-region { display: none !important; }
+  .switch { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 14px 0; }
+  #toggle { flex: none; width: 72px; height: 72px; padding: 0; border-radius: 50%; border: 3px solid var(--light); background: transparent; color: var(--light); display: grid; place-items: center; transition: background .2s, color .2s; }
+  #toggle[aria-pressed=true] { background: var(--light); color: var(--ink); box-shadow: 0 0 34px rgba(254, 197, 4, .45); }
+  #toggle svg { width: 36px; height: 36px; }
+  #photoBox { display: block; position: relative; margin-block: 12px; padding: 13px; text-align: center; font-weight: 500; border: 1px solid var(--light); border-radius: 12px; color: var(--light); cursor: pointer; }
+  #photoBox input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+  /* מוצר */
+  .name { font-weight: 700; overflow-wrap: anywhere; }
+  .facts { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 4px; font-size: 15px; }
+  .facts dt, .facts dd { display: inline; margin: 0; } .facts dt { opacity: .75; } .facts dt::after { content: " "; }
+  .chip { display: inline-block; margin-inline-start: 6px; padding: 0 8px; border-radius: 99px; border: 1px solid currentColor; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; }
+  #last { padding: 16px; border-radius: 18px; background: var(--light); color: var(--ink); }
+  #last .name { font-size: 21px; line-height: 1.25; }
+  #last .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+  #last :focus-visible { outline-color: var(--ink); }
+  #last .btn { border-color: var(--ink); color: var(--ink); }
+  #last .btn.main { background: var(--ink); color: var(--light); }
+  .total { text-align: end; line-height: 1.2; } .total b { display: block; font-size: 26px; }
+  .step { display: flex; align-items: center; gap: 6px; direction: ltr; }
+  .step button { width: 46px; height: 46px; border: 0; border-radius: 12px; background: var(--ink); color: var(--light); font-size: 26px; line-height: 1; }
+  .step input { width: 84px; height: 46px; text-align: center; font-size: 22px; font-weight: 700; border: 2px solid currentColor; border-radius: 12px; background: transparent; appearance: textfield; -moz-appearance: textfield; }
+  .step input::-webkit-inner-spin-button { appearance: none; -webkit-appearance: none; }
+  dialog .step button { background: var(--light); color: var(--ink); }
+
+  .item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: start; }
+  .item > span:first-child { min-width: 0; }
+  .item .facts { color: var(--soft); font-size: 14px; }
+  .item .qty { flex: none; color: var(--light); font-size: 20px; font-weight: 700; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 6px 0 12px; }
+  .empty { padding: 26px 0; color: var(--soft); text-align: center; }
+  .stick { position: sticky; top: 0; z-index: 2; padding-block: 8px; background: var(--ink); }
+
+  /* ניווט */
+  nav { position: fixed; inset: auto 0 0; z-index: 5; background: var(--ink); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  nav > div { display: flex; max-width: 560px; margin: auto; }
+  nav button { position: relative; flex: 1; min-height: 64px; padding: 6px 2px; border: 0; background: none; color: var(--soft); font-size: 14px; font-weight: 500; display: grid; justify-items: center; align-content: center; gap: 3px; }
+  nav svg { width: 24px; height: 24px; }
+  nav button[aria-current=page] { color: var(--light); }
+  .badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--light); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+  nav .badge { position: absolute; top: 4px; inset-inline-start: calc(50% + 8px); }
+
+  /* חלונות */
+  dialog { width: min(100%, 560px); max-width: none; max-height: 92dvh; margin: auto auto 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); border: 0; border-radius: 22px 22px 0 0; background: var(--panel); color: var(--text); overflow: auto; overscroll-behavior: contain; }
+  dialog::backdrop { background: rgba(0, 0, 0, .65); }
+  dialog h2 { margin-bottom: 12px; overflow-wrap: anywhere; } dialog .btns { margin-top: 18px; }
+  dialog .input { background: var(--ink); }
+  dialog .top { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+  .close { flex: none; width: 44px; height: 44px; margin: -8px 0 0 -8px; border: 0; background: none; font-size: 26px; line-height: 1; }
+  .edit { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; border-bottom: 1px solid var(--line); }
+  .edit > div { min-width: 0; padding-block: 6px; } .edit .soft { font-size: 14px; } .edit .v { overflow-wrap: anywhere; }
+  .diff { display: grid; gap: 8px; } .diff > div { padding: 10px 12px; border-radius: 12px; background: var(--ink); overflow-wrap: anywhere; }
+  .diff .new { border: 1px solid var(--light); } .diff small { display: block; color: var(--soft); }
+  .addrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+
+  /* מנהל */
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs button { flex: none; min-height: 46px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font-weight: 500; }
+  .tabs button[aria-selected=true] { color: var(--text); border-color: var(--light); }
+  .stats { display: flex; gap: 28px; margin-bottom: 14px; } .stats b { display: block; font-size: 30px; line-height: 1.1; color: var(--light); }
+  table { width: 100%; border-collapse: collapse; } th { font-weight: 500; color: var(--soft); font-size: 14px; }
+  th, td { padding: 11px 4px; text-align: start; border-bottom: 1px solid var(--line); } td.n, th.n { text-align: end; }
+  .card { padding: 14px 0; border-bottom: 1px solid var(--line); } .card .diff { margin-block: 10px; }
+  .part { padding-block: 18px; border-bottom: 1px solid var(--line); } .part p { margin-block: 6px 12px; }
+  progress { width: 100%; height: 10px; accent-color: var(--light); }
+  #toast { position: fixed; z-index: 9; inset: auto 16px calc(84px + env(safe-area-inset-bottom)); max-width: 528px; margin: auto; padding: 12px 16px; border-radius: 12px; background: var(--text); color: var(--ink); font-weight: 500; text-align: center; }
+  @media (min-width: 620px) { dialog { margin: auto; border-radius: 22px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<form id="login" class="wrap" hidden>
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbUAAACsCAMAAADL2sIIAAAASFBMVEX7zhb6yAf7xgb+xQf+xQT+xQL6xQn/wwb5wwvxvRioiCEuKxEgHxYcHxgZHxogHRgdHR0dHRsdHRkaHR0hGxsjFhUcHB0aFhJYtLRpAABIMUlEQVR4Xu2dC3ejurKtDRgDBgkhhPj///SObxa2ceLETicru3ucq3P22nt1J34wpVI9Zs06TH/Lyn/LB/kH1uFv+IzROT/P3g3Oee+GwXnv/TD8DR/tk+VcnFJKIYQcfvmj/h2ojeM8z7MbYpjnaRjcPM9hHH/5UXx15TnnwMr/V1FjxwY2buafbOD016PGRvPeOefi/82zNgzDMI6Ci3+M48iffHXz//LCrsugD0P85bf+KyzkxJ02DCNwsXgQfp5/+VF8dY0DJiLLNnz1d7+5/grU8jyvb9ffj5pMQzbD/k0Uvrr+CtSmee3Pb1Y//e1nLYecJ+fnkPNvRy1/BWpxWM+H+9X166/fFl9cOLoBh8Q798Vf/e76K1CbhuXctcembZu6btq2rtuuX3/7svjqGoZxXRPHzbtfNpHvUYvxtz2iaeKs1XUNak3TlnVddf36y0/iSytOYVqXXmuNIf/yI9tQi3EKgTPvpkzQmMOv7nRvqBVtVTenU1nXRdevf+e9FkOK05zTsPbnrjscuvN5WdIU5jjyDH8HPkPNuzWH7P3sXczzHOXN/p5nFAKoHZv6VNVNUTZ1Xf+tZ825kIZ5zkt/7g6H9liXh8O5X8I8r8NARudXYBNqIYzLktIQQiKd5Ichh/yL8VJIoNYItaqom6oCtV/5/l9cQaj5OS7nQ1HzkeuyPZz7YQ7rMno//c5WN9TmmcTE6nNe15jXdfW4Rl/8Rn++/inUchrcvJ4PXVFXFWah6A7nJczDmL0bf+di2SxkP9jNelkrWfc/h+GL619CzYOa67tTUdYVPi/X8aFf5yHPfhjDr/hQoBZc392vc7+u86+8v9a/g9rkfEiDW8/dsa7ryg5bXR/Oa8igln4RtbXvDuWhquuqrepjVXG/pvR7Af8/hRoFCV3Dx/pYtU0Faseun+fgnPt11CocIgVMtaH2Oyb6Hztrk6zgcj7giNRV1VZN0xyFWh44iF+8HP5syUKufVcUOup8EqE2hv9/rz1ccRjneTkfWg7Zsapa4UZ4GYZh/qX66A01rGNdH4uTUCN0+7N98AfrH7KQ0Y1hJpXTHo9cbceqqo5H0qZzSqMLv3OtCLWh74q67Vo+xKkVainE36hKyuOJfx9qH3picUzZg1pVlw2wbd5I71xKaXhPRnjvnvAnMfL/uxWJmt9s+Mu/v/8wO9Tatmma8mQWkoLyH5ya++WoZbz5NJnCPWUpF1OkfK9/+b0oW7m7wIdQxiyy+BjOOT9N88yz9M4N7nGQH1PIbljx/Nu2OuKRmA9pqE07EwkbSFX6/RMIATZTDjlmPQmtuCxhFstp77gPQ8xziHCg3n6Wi4U8NVWJI1LwT1BzDyD+2hrHIcw5pJD3kZ8+JiwZN6RRHxTOzG+iBj1Hn4IrQKANRKfee/7QeGLOjY9zU5H0iEtcbKf2VOlek/cWwjSMaX+AnJ/INVGjv52WPPMnYX4TH/fD7BY9jNuPDkOc56zC/tvL6j9FLUxumNI47u9o0p0+cAe4EKLjAQ3D72a0OFt6mDjxHC3tIsu9aiflnHNKj2xNcMOUpxCW/nwoy7Kuj6dTy62W8jRS2t5tbL4gdmTaZXTJ8lLiIPO8X+d+zSlx7G4vwH7XL783sv8haikFtlUYh/22BS4Xx9GxtakvyIj83lkLHK9R1CKQE2PHixm2kVbgghiEj0xLBAo3pbU/H451XdZFcej6BUO2ppTnnYkbx0SZmw1weyVsb07Dcr457UqK9Zb6pXBwWTkHJ2rKe9j+Q9SwGTjDeRx22zaN2OlxdLN3PuSQQ3Ru/GXUooh8GB+hhsnOdrdF2I1spMeoxZzhaxKYKel/oFTTr7iVLqQ07VPunFu7AHZ2U7daTv25aJryso5X1PbEtJk0/hCnB4ftv0Qtu4H9M4c9lyDpm0wDH4o9Ltfg9+41Hi0WUuQBlTu25TcXBTLt4JxM2/sVc8a9ENIb16VfV++H1c1cYvuzxmEG3+xvQVTMHKkw9udD21TXhY0NbKBxuZ21mdsDmId3LsZ/iJr3a8oBLvieDcOHm/O4rvhxISdclreoNc2x69ev+T4vLmzfhLvBs4bPt7CuBDE8I+ec6CCP4lVDjavZD8O6rvwudtFtqPm7Ui4/FsL+pSI3qHfY1+a22q7rV/mQe2PKJwh5duvwbv/8t6j1/bJMOJLXZxoMxqXvVzHksVK/iZox8+X3h7waieDKDuNfwCIFyCCPax74TmZA8NPlvzhH5pjb8B41fNKQlrR/KVUwhVp1jfbqIzQZXLN5nxHzfl1Snv3q32Vc/kPUQlzPGP07bm6YOWppOXfnZVmI5YfBvfX8/8OzFoeBmyukBcTOcuUu7DA5dedz3y/rsoTwkAHhiLUmjMRilHGOqU8pRWxqiLsDGkOY49L3y7DbAJF7bcZC3kBT9nnlEM55FyQENn0KHhf3TcD236EWVUo4YPd33ohu/bRyk5/7dUkY7yG98fwNtUf3yn49cq6eLsxfThtiwFUUJ0slNqdT227+BcgtD/P3zucchvFtuNUv3IUBTsneBxyWvjsvw3x76mH2eJXLWZXwbR1FuEiJi/72+zylflkCRaA33+tl1GAlfW0NhKI1PhZnSr8bpkA0sFAZ0t+sypQ8Rm1Q3uLJunin5jt8/hEVm3nvVvyI7nCw4tgRxkNVKT1VFlXbHmtxePp1He0FL6/KsxNq8V281fWrx03f7qUQeF6EB92ho/Z27d+YPbH30p9FtLisExGfbGckt4WTFCeeUnfuCSztz26P/zXU5pn0St4Cm6Br/DFDIlLSZT8P8wrHsa4LZQ4cLU4phGHJM3CWx2LjyehF1/Ph2DTViRDo2ByPp8N56d+xyN8tcyO8H7BncRxDfpyIIjzEl4+4fnqWUMIuNqppeIDHuj6Wx6MqMHUhj35JOZASwELpLvTQasIUhqWDNrJlj41SluPgXCJGczHn7LxC8YNicDdlgjlHlcf7lIZeBbrLEmpUW31MIbp5djlPWNFSD2/IzikG927bFS+hFkBtCLMnyElhDqD2mCIBajPGYnA6UMAgIvEc4KaMwxjmte/qpiLM1GfCbpOObWqhdmTbl+z21xaMRPw4PwwfokbGE+JZ8F6YiS5bX5/ao1VXsgXGWGOvy4PBd5rSzHery9uvib4Z8NwTqToFyHI52rYtIQMJeg+vJAm15XzYvym/n5NT0ij62a8hE8J2h6pWUKC/4AN8FbUUcZBiWEkJK4/4sJLj3Jyzw+qt58OpPjbVsWS7LckaCmMMqe9we0sYxoJtkDdyQa3Uti/szvls3ZyIc7+OSiSQtni05nkcQhjWtLD/ybVW1e6hP17tgc+9pGFYHXZ6wkscn6GWHQy3OQ96J6V22bRTzisVgfEZakPMwc8uLX1XdF3bkHohX4ZDQFZSxvLVs0bI7OY4LN577dr8gWfMyQE1rCCUhrau65NgUw9vmJV5bWWI2lYWwDl3Q608tcZ8atvmuItp3q+tStLwdM9LmtlGH5S32OSjI1d/NtN2bNvTM9iwEnw8TPCMr6sGuyeoBazS7M08luWJ7ylbQ4CHkXyC2jjEkJ13sqEqmBtsIThQd1Y+ewm1yY68D+PSDytXGgHNQ884z34knsmU7ETahzJYHM7LEizmXPuuPHLnH4uSB3PG/XqAWll+ftSKoijL47HEB2RXZO+Ci48zGsSrwVNgORitqnoJtfoo627hnS6FHIY5fGYhIxskOgzxoSzKFmKJviNUIKyc3WsfWsjRkcHyPBBVqevSbsbkcbUvBu411BwpAa6fHmu0EO5/lDuAXpYDNXrzz6x0yAdPRB459V1xrKu2btqTnh+X9RsLuR2johR0H/zHQK35qeLy8h+hFsPkZkUiLVWxkiLL8fN77UiVGg5Nd16yemdGlU7IXH18ryXlVoPutLIuW1ZV4mzMfk4p+WeoRdKZ/H4HsZmaQlvJxjpHYnMzcC+iFsPgFBzLGhE3+sfeWp7nYRW81UbyrJuqaU8i7hP7b3ni0npnVFHsR1A7VuaN8GsN5cbP7aMcP5EA5Avqe80flDKDnBV82tIeZHsS2+LzxY82TQu1eI2bA+n956iN0c/0j+pSr6v2VJ547Afa8XLC85KFdETZu3XzRiYqknrQGIVTC+2yPuLQUEsat+z0a6hZhY7PUsgZJd/xuPMfU7oqIKubjYnSttxuh/MyzasuWR3Ao/2tGGGLef4basCmCOpS3/9g7W46VZPF2niMG6ViQKvKotYZLbWPP1+ntmx4dIJNHceUlz63kDFRyST1U1hgUdQ1zpUIk5TuzPP/GLWUc1jxH0tR5g6tXCfZkkRkY9fSa6gF/CKOrYyaXOKP+JIpe6eArK50e3GFHKtWpzzgDhzKommrusT8YPj5m+UONdgrVXuLQT9Y1DkuHgmPhfp//qhVMcFDq+myKmr7tSeYcWNuNwuXmwIUfPMnZy1FJYe7A3jdVqmk/jAoAfIpail4Nn2BCcc1O51OFbHteUlgbqH2i6hFkt3r+SASoAXOw8NWu3GJ1DC6oj6VHHCdcp6RbRdOa3sq9Ynapi4KKEaH83qzkJZULU+nsnyCm5IZhkB7gjTxMWqzHiQ+bcWeMHLVBbbbs70Hsq6rsj6WZWU+iXLFRDaf3WsxLeR7z4fmWOIAHnWt22GJipKforZ69YUdSzM2MklHXY0eh+YLqOHoc1e1bVMUTYvThtVwccrqUhTrSLU/XON5wBU5neoSwFq6CIujBW19x/E6wZEx1A5CrV/PxbGCuqI2FT7m9Rw9WHoSOi3yGJpKl08a2Vr7PGuILpLZ0z46iIPW8un1PE8nrs9jeY37DodKhlPgbVdm2x1OWGw+ouQO3CcWMlIfWwKtG2V74Kk3sErqY9M25eG8mhv55KyNq1/PXYkdsiuCxINdjfr9r6CWnM8c+0re9rExssTKp1glxeOp6al65fwc++5Q0NhUFHXZKmiumw7bPpy7gkisPuH614TU9RHzcT40GHHuvE+Xjgm89q4Ravb/lU7DhO25oTYq4g05QR1UmkJGi3QFN+qpbZv2dDiQ5rdF9l8bu8ZpIeNUYaHKkv6Lc++s4v3orFnOPgJIHLFvm6vVdm1RlG3TNZinEFwOT1Bz6xbqcvdvW/fUkkk6nBc5qK9byLSG7diebDtWwEaCNRODjZECBFY3RvKr5mNXWJhSedmyKJuW3TZiPBXFyGzKVTweD+e1PzSHtsUcPVtleeqKomjLnUGrSl2boHZLjYyJCiYsEG53DpkIaHgZGK2iIIAlvb8lPFVq67pDW5YF7NSmwk01lgCJ0dVSeR+jNlLVlJfMN9QZa8uiOFVmwZcUXX7mjUyc1x5nhmzsyYKjtmmKgm/o/VfuNe91V5XHWukmXunQKp2NLkheFiUOcOHIfsyqUBCv6WBilQ21YVp7u2mrqi5PwgdTZKjZehZbt21RtFuodku/glp8j5obKAeziTpcHGtoLIoj4T80HavIUMy8lMoA7tBhm07bBgK0kyVTA2Wlz1Eb3dJ3Ld7+kQ2rM33EEVAx0TnLaH3iQ6ZhBXiC2qbaYMNYcdzXC8XuNW/EeyIIDsIWNR/r8kQq6dyvfoLBY3JKFANUNDcPn9vfPCF276nrY1p4oQIbV8K5NhooqAllzsDnS1clG6ct7s6asub3Z22A2efWCWIOnkhdFHUF4Lo8T7IVBNA3LiRBy6pMPTtuc1PKUo0r2uvOxSeoKc1zqk4lbVIEpAoe5ImR6HPD56jlpIStjJVqESdFlnqGfIDJeBkvouYWMtBlfUGNL3VkD8krERFJhRCKJnmm8Gh5SEtDcj4sEiYnRNqkbewc8iKW1z4fWvk5T6K0BoI0sW/X7YyppR/eojaAiDOypbZrUVatSIyN3OB1lUjeRh+BS5DG0cVloSpgD8s8owpDp7xUTJ94I1hIsmZHLEZNToTdJdD6JeSV9Ozzs5bJPHE5Krl0UvRUF9Sv8EO/kocU9h3RWrOjOxQYbr497sgMmcDNM5wLSofKntZ6zxPm3VCbqDn03alpqvJ6MdU8ciOqFfsT9GgVOoqHtmmqW33qY9TwRyywr06cMk5N3TQUgig2iPssES8IkhPUYSoTqrGU2AF5cLwj98yBKHX8sFKTxxXULDzCBzkqfU7M0w+JGr4KwM8qNUoXhkXZJcEG9sgMVCoevJ7zn2ger/HY8SAuexDviFaOjlDEvrsjYTJAmQ/yO+qGCL+q2Hsbas6Tvirr5nLWOG1dP1NDeUPI/WxxkHf1rY/OmmweFUiyxWwJXIxGPTDLmEYKmVAOFbREcapE01zU6kRVwAqfDTnquiC6+Djnr6om21uonS5ZarsRg3hyF2/kk/oaTLqcKQ/BBNCWJ0lSYbbwiL5gIbkZlKjdVYDlkxBjWcaHz6TgHZaqW9dBllCoER8VlnUive8Gnf7K7jV5JF3vQ9oYU68tyiBPUHOOKqm9G6jhHNk9I4czULrIWSUYMXUkHejE/NvKSQdLfDXV8Uirkb7Ah6jl5Jy3XBQXiEx9Se6YZBuJcxEtzfP/GLUolkBKq8NjKfQSx5rYkpit660U9dq9FgcVpkpZDDnsBtqJvDZSKbhiXBB4vgjg8vmW/lA2bcUurWvCNzpPvFsdl+Q71HwOsH6ermWdvc7PU9RmiAmUlA8KdxWq6XEKtNk7illUeJNQu6qJirBJKpHIDgtJFy+eRdGyPT+2kINzkwIbvH4xGjitVoqidyAMQ9wYCJ9Uasjt49ipbqBKIFeJ6VSxAV5HDYoM0CvUt+i2UWq+LsvTqVHVE6UUN44hRq54Gp2oybRVoQdWtCdtVR/d7LeKwN1Zc/PsMbRbV9JHa0Rsl5rjYZ9/emghQS0NWbJBJYJBPABiBjy6OawOwhYpeu4alXpNA9YNbhi1MVoS93hglqc4yfn+FLW1J1UAa07ItYUykN5H6uyQHZ+hBkkUKmJOFEIIQRReEqnUdcO+x0a+dta8n8OCW2PueVGS+1VeiMQe0ZuqyXA34GGhweeGCBGJ2gg/UpyqpgM1SCig1twMHPea9+x+qo9PSFk02JJdYxvu4rUHPuQ8wzoY+BSWZTiyfyxcDfMqMrv4x2OSeR+GkeQcvRs8N7XxliWPnySBBCpMD2YMbrnnjaiANo2rW86ntig53A2/eCrZqvJwtj4LoqNPeSPiduCEp6DDRmAp1MqCx9yvs4v5JdSw/eCGmVTcUxRk7AXaZiwhVQ2IzdCLIIKCI5vCHj82JbYCz3WNDjfNCbUbbKA2p9F5ehE/p+9F2NxjBLVnPmSklo8nbn7ploqp64INpghFxd15etOqpk8Qp8kslEgAViQ4tR3CIvOQ0tIVt/TzUah5l+bU7+KRtiEl0PX4INdv9QJq29tPiTrFkZyYMiSWRzyv3rsXUUsj6QOO2yVsI0tyg61sqhaBmzyOcDTUAuTJorLb6h1qE7yZ4Nj/O7rNF1ELg1B7Gq85+l8oL+3xrYSah4Qhv8nDhn24UwS4AtRW1dqjktSWA75HTfk079JkDKdtNVVxwhUZ3E7T7jlq18+SkngITV2ofEx2nfd3r6LG91IfI/TLjZeGH22H7agLQ9yQBPsdMrF4XJRfPkLt8CuouQFb2t5QqzFghD3ARbw2jNNHyu662vAdyw21UmyzFQLHm7OmSn1UsHazIE11lDUmHvrCWbuhtoJaw/urxK+4kff36SULCQamsj9n7AbJFmWGLmUqZdMLKpMxzFG9cta2Ky/g0Vk7fMNCvnjWnMuUIfvD7qxBChDpCSIesfU4RlqTHh22mAh4Wjg7W92mNMQ/QC1j0faoWVltWL9mIa8fJSqxRRGC9z9Wx6qsKC68jBoJYe42MlarEj6CH2OrXIUZfjZWUh+h3b2foUbgeudDfuFeexU1P5MV7bs7v6VSShEXfqXyAjM/PEQtJPhkuIQnPC/di3IuhpjGhVT6balULdR2Zpuo53BextXNN8LfFyzk5MXSxhOx3Gxp7/8qalvbIp24bhar8HA4Hcl68NF5EFaaUK8rHuQo2D6zkEXzn99rfGo3EX/sYLNAUzzHQXm4QN/qQxco5TlQKLSi35YRIqMwRRjjd5VvoRb5wrfVtFjORFf97fUNtU9y/ruz5ilsoZspzCxKVpXtRc/feRGuUxqjOvY4bvDyKf6CW1mR9xXLQBkHXGcjXn3ojfz3qOU8zerf2VktVcHx5a06CNORJORjxzWIS0BhB5/EAMdbzJPyLW8Y4ylzDe3DEeUVxnjnGH8BNTkSfVcaGW17/0PXOx9futfUPySZgADhxUuK9FC2XBiyk21FctqCd2AjVIj/a9RCiDCPIE7sYkOlSZpqY17pPA6Pxa9i9A52u4oEZLvlSB6oLQi13anCSUicwJvVPx5PVX2guPPHqOEbqKn0lvvF3Y7evYqanEL+b3CEwziT9IuQ1rbtq3SpfKzRWtM/9yF/4ayNtLH4VTWj6xOGZHKq6Ym248Zd/UELNtoaWTFbaajRcaMM7voWNUmijwpDr+9UFwVgoj64I7N84axB49y8yGvRiE43/yJqmntkSWsXR/6VpmQSdRhAwaZqY4XAzNKnkOetUeZ/aSEHCozeZ5WqrAB7JMkEfYHMZIOi4oqCxiUKvgvc0KIQ76JpyClUp5PIgKBmZ22XJRBqVlq7ncCCyBDU0h+itkVsJmZovt+R4/siamrLxEzSlB8hZkGjwc/l7FJyEzo1G1ldT9zy8iHfo+ZjnImy/3vPfxxRTfcEmd2hpbxGTyHUgKPy8ZfbLcxztNlGOe9b6KnL8yXxuszpgudEnD2/OWvqq04k6nYJExNqGiY37Q3wF84aapPaCRfWp3Ye7/+ihbxbeDmSCTGOoRG8LwsnS6iRR/vforatEDMf9IQniacLEZ2Nq9SkStoTxACbf7dv7/J+FGr7Qq3ugHlecPH3uRlDDdr77UkYamme9hoGX0FtmDKo1Xte0x+jdllQLLpDcxLx6bq2w0at7e9ADTUfYhWiLuJkSyTj9IIhHArKFYFJBnhRtw0q1Ib1fFdep7zxCWr7NFuNNfsOam7KnIx67+J8GzWoxGxilUqvBU6lkeni+ltQQ6POe2IVJYJtlW3b6W4jNyBxHoReSE3eggA6P7PiXDOOWlwB/uFZG5V33R1A+Zvuz8+ast+u747FvS1b3Z9YyMtKFKnOHQSQHWpiN1AA/FtQY5HS2ahX4o8UcizUg2DMzoW6CL1e96iFeaJ+qYzShppKQm8tJFG24tN9EKdOGZfQMbqtL1hIUIsOIuJPohbSLOGMiib0y2qUxSEhIMGe/6U3sls5zAGnF5ZQczwWF9dX0dvJ+hYSjbz73JZHdpUDVO3Sz8ey/RS1XW7kBGrTN1DTpLC+q067s66U1vpavPZwUSmTI1m1RkjVgtG+JHRt/iLURNVU/6bKuo3SqKWKxJKqsNsN7sSOu4yFFGqS79yWzB6iEnf1tdtZ21nIE8fyG2eNpP3khh9GTTxjlYB2RSUjb6N780GU/Xue/22FxOQEB/WKsq5ckaNIEeLNtrC2cCZR2Lr91jwJtf5w2qOmgE1kvd2x4lS9u9fK71pIcnI6a28spP/GWUNMNYlJfriQq63JhUpgQuXir7GQpHRoqk6LJb5L7GJRigwuEGGqq5V3rxQ451Hf74Aqw/WsfY7a/rKwsso3LCT3GmWEt97Iq1H2w0UUi86NmEQXA1LplljS/FH2+HLWrtzjjVn385Wa3SKlA3tsMIkYYhXFb9D+ZTEPpdQ507w7ayEM44ba7VjJnX941oiyD9XurtCIJAfZ4TVvBL2ScMv5U/SX51+8Re2PouybDznCFFf24OZjVQW0TWRYr2etphhZKhk0uSlOsyc3crqGIRTm/Ky83wu8kWkOI1yoO3dNbJ9pvuupua0oUdxAfxvsWvEMaW/cmhastQ/DPgy7SVRQ7rgMaWvb3dtCbXlvIfFCu92pVM6Qs7apTdiCDzbqM+xeU5ICGUGXvWYdCqNE2Xetrd+O1+JIx79pYO0+QkkguqKnovjFetJOrcYErGnM8O4G2tWsmX4rp0IAJOP8jO0zJe/DONyjVtfNqetnx2N+ZBbYtpK2IqMjdSs+FMluGpXUTUcGdZ3ndSdfFkXtxMzvIhsliimgFPumLf2h8ii7K4g85zpKh2lXX1NTnYhjuybVquuhsox5f9bpeFFuxJqFN2aVWFrf8iHpRXyDmsiybMekEa9NC3V/ozlxjyd0Gf2ghMO1vbClmirUPtDB2psYzIhQu20VmIIbah+Ojrg8OIjt4vEjVacmYbTqWjkUiEvsTugFNWtL3VxkxmSEvHTF/lgpiJveoKZeoXG+lyuH72Aa5cYC2Aqehhqe7u39DTWOhFDbFB+6fv7WveZAbZJh2Nv9UvyvkAYYS6iK0NhArtaEAOaYjKO1U9qrQA3q8otnzVDbv+kVtWfjx5BNpWFDLApRVMVOLUv6j4f1ThxMKp2MpNlvEKUcQW1/1sRAoLnx7qypAYqjtZN9pkXDBVAjEWrrJI7X7JUL2aEmEakLaoAMeN9FLUbYn2DQ7e7gui4xNrTyyU9BL0v9yZsNkiC85DRuFoIrhRAvvoCalMCme9SIovg24aGa+/3yHolwUXIL1Bja5lhIooz0yN205xDG8SFqyxiXDkmA6wK1LJWR/Vai8Iwcz34rINdk1cljddMuEjuVwdt71Lgw4BtRVNmIHuLmvFzLfhxlT6A2zp7m+ZtnLHWNYUzyRgiH6J+ifiy+s3Ae6YZrr59aEd44ZVQUn95rQk0vfdcMrGbzQJ/S5wt6LeM6ZCWLou5EyiZ5Sk/E3biDEIfoJ7L7+2NNTSM+Rg3jsvcx6vaAxuKd4JC4s3S7vGkY6kdipXvURBzu6IEyOyrGi7qzv3OvCTWu8DvUSpNssV4eAUYli6YoMcbxX9Tcruy7FmSMBV7iOE3PRhqRCQ4J8v4etE0iIIzj01l/WSXqiEw1x+1kfUsd5SV0rnYcuzCSW+y7utq5q0bSor62O2umgCt3em91jjB700ST8XUrbUNetqHNt7VII+tuBrDzM9v7wtE6HhH8EEfrO6jZoJnhHrVtQ6yDoXa/zvRx4b8Q6+4XTnfMMJefLVCb3qFG58cyzwkJr89fIaJsSmobKVE+BnQ128E+IQ6940iNwyQGALIjV1tyQe39vZaVcbi74otzv0RPjuMGG8RS5rfextTMEshWn9ReMCl4r94bzppetTyWFWWE76GGvJAjEL1z/ak1nheezSZ4f1s90pY5hWGn622rR7gmQwR+ZuF4y3cWUv06L6E2DhqPQ+MaY3cJudW7u9AZBdFkPycmiH5MS81b1IjXdlGcvBGjL94RizD9zu+F9CT+B8WIZp67Jb2mOw39Vc1HzdV9rBolpF/mQz5cWJo5vEWtKY+G2uTTVSsfxXyk70NOLiQUZ3Ya+qwloJ2D1/QEth1qu9tGfPqXUNM8D7WS0XNjIbdpxcI3GN3ddJ9My2LVVHvG6gFCnkaf7VDD82fmjrpgb1e81DruObLqOaaBx+1m0mhQCj2Pdz0H5kFSAtzkYo7w/Hvn/WvdGY8XW4M8hSmRXAOaC2phHSS6B52GZ50T7CLo1tnPA8mjy1abJtqWDbVnFo5XGpKpT96M0RdQYyaEWSO6FxPdhRLTH8dBvPirrvS0DkaRaveoEQ+v6B6f9qgRZdMLJ+fhBltjfIX9xJOAE82mGSZkWuI4xiiSKYHcTO/K5WHrnqTgUKK0QcBmMRWTA77hjaiDFpVLrsxdSkvOIkSZ1WZQqNmZjqNBqKFb791KGoCY0vvJx1Gq0NDyn521GGmSI8+zoz1UUnVAJjc9Rp2kMKPJGK+SbdSMgv11zCSUl2meIor8qGDSPjZhvgbHZJICYR6okFVb1ic6P8cxI170NuePiEBaznQa1taUTYOpDhsnmF51YtJZzdka3RMTTWMxoh1hA3IczaQXiSsT5tn0I0TUUmIG2tk3UIMjE2Y3wxm8bXvyV8iZGV3tzt5dGsO0/myWI8cRzrpG2d/Od4dIzJwHyNGPDIOaGZlvoW5Q4/UMopuFaUABfvtMwYS56UNBN1q7o+0q9XMh6NRuG/IRagHvVAIcYu5tHezcbMgfqZUedqK908NPKRoVwQ8bKzra/Exmb6MuKgAc0Dv/BmpM98MAqkR4XeSv5J4+s3V/tiJDYqigb7GnrRbmoVC7n/t4XXlSj7Z40UwW02O8QHV3vr2PI3rikW5REwSorA2/QjyEKzB/gppoa6jtKS7eFIJnCnVqk9/nGR8HwaMuntlt/iu8MjtmCDgQUr3e4fvYG4kwkSUgs3enjLMX/LuBDz+yQnKO64N2/J2TrT7aoBbdR0tsxxQR2ZNUAwbysS0mCyApbiyanAvT+jN1JTUy+IA38s5CkpmWBBLiHkj06nGrUREBrRzGZRkfS6HuVhyZ2zN7aDe9pQAOUrXlzGEgv9BN/3hbKAOj77ZPHhAKSsLyR1B6u5Qb1DDWfehr+yTGwT3MjTCfQQ5q9lLYgEL9mCaujgYzIR6GMRMWCmlHmBKFOmxDArVdFsQUcEENTR4utZLkdEstQokfUuM5peUDAdvdCkhQSlRa074qUGulg1GRSli+ojT4eMHVNVm0HWooG3Y94zOfdFj/2RJqtCwcdzRB3R7BO1B7FDlEvBTk/hlCgVSDuk0eqsjjUmjME2lmKW7DWJZoCi3dXb+QkHqEGveaH1GVFYEPqRE9baR90swEWDJmTzNuQb4Ss85MJUb7pZS2j3JOemzfuNdSorv/3oNUu/bhLNT+DJZnK6lXR/Kit9AX1Z3ZOc3CevACQpO5XYzwADbvho/cIc08tTlVfSd9G+Sc0ETaJJpnH4XaWx+SaM9T+etQcNX8hRrk1Ew9DCsSGfHx6Ir9WZN8hCMTrQAb+2xDerU301d0tB6udURUxMTpbuaisWst/zeohTha361pp2wLwwUPNcXpsYV0q3VvIYQlxQq52A+/Fc7jMLhRX6yic3ATnGajbPIyhtq+Vc0qNaCm/EhjRcUjUxhQrj2vA2U1/vNkV45Sj8vqTVB0DSWpqXFFJPj9XdSCG7IqVbCPb054o9ZyyMfPTs2fLBSLNHtDYxwui+yzUPtgaBqzlTXMAvksJhF9jFrIBL452sCSqm1VaSLfvsn06n0+QQ19SMRlJHwrXRbkK84LvpCaVz9dyP+YagHbAil27lO6kql/9Zcp3n9uIQOm2gj0u66txggYgYEIfwLLsyWlcxS4dvUT1bG8FCUev2ekzQKwRXtcMiHfB2eNjJcGtkgMvUaeU+Xbuq4U4/qEZvRIh+/Ds5a8mlNlVBVqHXkkJ8oddpk+eSrMlckox+G9cjdKX7M5Sulwdc/Uz54NM8PdChmJzhLX2Lb9VZ8fOug3UNsl3i++/ObbiIqKRM9VgLeWSU5O6i1vhgJucWtM6nQ/NRrQhCe3Fb3uHCb7l21iproN6aSXhlbTQJ1UEnCU0vfHqAnw4og0dkM6pQY+VanIY2lbfeamcatpMgsq30UrhW2YgEVRnPt4CYLfnDWsOMFcn/LASBvLJez+Q30oTtM4KGe10Z2OF6Vc9qWOGsp1z8gAD1eUimJmeLUUk/R2OSNptMKawT6Sl1O3rVSuNnFbNwdHDH17VQL9EbX4RLcxvrpmxjA9ANeaJJqHjjDorZR5m0Rv03heFXTxBXWm6NEzB9JBJNckr3dnDY3xlJ28aiSxYXpbXsNURJeUiAZHte/fSYahQuVIb2GAqUQUSGuiMNJIoRkElczaHN/3qBUtJIwlrGtMlibb/WdEK5eMGSNnTbhTJCuF2aKAATkh5WWkyhcXbiCSpSvDp8FMAbIUwUZcHKaSKVEhHQ7+l4IoZFjebmFDjenUg41Y4p7YRmFgq2a0IFEV4Yii8kM6O3tGtmgw8qXNTRtkG0gwP5mdwWQhFRzLqipvslVtjYHrFxIfk6S9kcvYJqtLpiBNwcF6i2ZMJDAhtQxJQZteoUaMPvb8C6a4UNoN2gFv15SQUgwZUSQYMyW3LXteatxHhFFwpxJKsV8ETEu5Ze/JO8NAsx5OzZFX58B67mzWVIX2P6bZ1B4fvRUtUJrObdNxWpQRT0yi2mZ/bI2G7MG0LJKLiSnPkxW5N93j8oTLj5Q8zgD8m89nQo0cVzJhDHOkMVhPhWcqteFlkTD2zJx3+2KXRZISeQnjIZl6LZLLKHBK2YmquFRTH8ZrlY0MkNDlgyWzwgDcs5xHTeuRmwX9pVFj9rhSuNyTr19fgbyEzYuX+I5awlWu9CjVnQ8YDxXlOdmmcnLJGLxbTBeQmKDmxihjgZJUaQPll4WLkAIEIy0k8TkNo7GTJW2t0Ss2Ykgez+rd8mz+2jhSOLioFkNx5oWO+Lwmak4lBOce8V59TUnvjCP5Aw08PWC/GqQ3abZrbYbgpkMatzThWwtp0yvkIj8U2PSMGtbI4mt7ighfx5MUGI3aKA/tmbf0eJnQnka2Mov40sU/eTerNVVq07wPm7huOhtzsx+de12SSMH0SbzC0gzcVKemPRpuAKdnp+oWZSfDrDIhfgxIq+Ec7bFmqCv6bx/rHmtCpcY+oIAvJ7A+GmqW4WAKH+cNZXPS/2BmYod4l9eTYDTNSikRTRyjEZlgijKEOWfv7rXt7kTq/oPFlInDZRgquRaVkuDNm+4kWYocPopinyy0Spyf11VDdBkYypAA/lcPy8M43picStfoxol7+KLKKDIgYnuERXk6MdkA0ZdKAxJtAAMjYlG0tPfQLER1b6hvw4bFaKQVswDT8mTWIVXfMG0Ch7rybZKC3cQ1xOwzhnLNMwhAZI8x6q0vcxhNEJxA7Xiyp2rjUsSTehxll2XbsSOZBPJ4iaWDpEDJfredVDe8fqFRlKtqDWFXFP7Scg47QO6cSSQ9YxIWGE1nfMfdMBRkYG1oUZ/cQ5YQCdsRL13DHquSsQJyxBUIlTanV2+xvYe2o20+lGY5agaaSTsT/UbKpp/NOsRb00CD9dydGECFH9iUckVxL6pO+8XeVu+7fTtOAt/PDoFVrzUzQi3/Giwu1B5qjOumMoIpkxverZ0wPFMe1SyLDZGBtIGz5NwyzJ0/WbC+RkONsT+aFt9pgszGoORml064fTlJ+T1OVHPimeXJSxVE5tavdpSKLs6ZRpJeJtJrRj0DK6ygqXewEXGIsG50cgpTT1AjSU2e06YCbLPMNbHRZlzx0E72trf5OBLFl9fSdW2p2aq2d5q6rNRaN2iCA3SXxxaSkT/2VB6hdlGF0XCSjfAMzEKtw/hP8EWye7z/ny8UbQ01E0LSh8C64BcgGbIxOhkCXJlvdcc9vYvXRubGKW+JAdGlbXvtjq9elSYvqySIlaG3aTwm/mugSfnWPfX8KZLTcQmJ1+42HVi8Ngy0dE62dZlGtfFCNOGEHwNgCX4pvGHOMdLmvHAO73L+8kP0cfEj9youuyXpB9s0kIeYHaTWPVR5TcwZbVpmI+4bHV5fYbayoKrITSO3VN+agtqpbU+wAmUJKiTusY8hP3T8FV5zR2aCtYPuX5vFZ1mc6yrN7pIrYDrENvGcp6vnbaANXGoEdk8spHqDZkJETVfU6BTm3mEpzR4pQ2kfQfMy5cURx2NAOZN6V832AQzmEm3cX7HxHp41bS/e56MBaGz9UqNYL2dYi6hExt+j28Espj9EjUfNnG8FqvbaTNSScgETtk2VR75/3eKxMtToMQ2DNkNVGC1bKtQwkppJyqAqvaQGdeHdaKxsUTB+S9G4ZjbY2OgVLkeA3DQilJAtN3IlT288/0iyC0YPIYf3M5NMBZuRCGqhpnktdqYQaLdZwgV/cFNeMqg1UpR7m3OuoaTKA1wtJPQ+pbyIWq2wj7DBbj++XWrj4ZhR+EGISfOFIbZ46xL709yxyNzTtUC+7Uz6hg0rESl0P7WNtY0h7/KwwKnBYnHy0zSOumTwCqTQycfWEkwaX2OzTJUP2W42haFNoxlcQTQcmuCopGTrFb2hpnRT5iBw70Tm0AVMvfRYzCvnhyXEa1tGz0/PWf+tYWHbOUSeTYdS46vsocLv0oCP/VkDNfWWY0b29vDB2lquKCJw69hg1UuizfqvbPjhny60392bWutN1XLLeVI5qbfGATzWz98sRuU7UI8q2eg2aVsNdJt3tas0mRD/qSyLy15cd6W4iJqFCardlvWvEU8pSWsrkixTprZsN6/fztrVPO94LxruqBvcRnlTYmiUxVmoHNIxuV+K11Det8CAwtCnC/mA0zY6T8KyOm8MoDsvaVzvKM9/tp6gpk3JN0OUZxlWFHk+4PjcVjBSf1FXNPJgze0mu0QSd6ZEdUy1uJ6IrojEb1Ux5XelWSdPdlvGU4Reu9tAmkQhV9JIJ0pBWz76Yvlvm4Vbb5sqZznnprGmW1p93hVwDTWc420m4ZOjJqty9yWZGa4JOgN6tW9rJV9fn6C2cXDJm9k8egjOKeQPnMjrEj+UtMfhQJVZZspmc6vUzDCZ2xhTJWKxZ63GSi5pWne1TN1YQg16wrak1Ae79o6DJQlDOuVQ0qwq6wI3PSi84r34mOna6i/lOZOttgFxmxf05jGC2mQzcTrGVz5D7QIY71JsYa+VIaZVPKSvw/RmPUTtspfQWNA9YftkIOtFrvHJuw6a9aRslWU+THjQ7AtT8VqeI7fMSROqtfTYNMdlr+8ovRlQu0Y+FKxVxLExRTcLKTo/ZALGJ9qsmOokD8S2yo33ooO4RcmXuJ5numiqR3wX+go1Wi8LiaU8X8xIPRIstgfNvD8yUJXXh42msVjfXI9Q25YmEYjhJoVAOOkZR/FZdYHGBxJCsMMJaCmEKD2AUwJ6JyIC9ntlo2nIoGzjpUl37Zu1lcdWd8Z+WentDrUJb3jAONMDou3CW2yHGz7QHjVtJSUQ9AUtT7qVqPw7MoyhpkqZsp3PprHSEts0ii5a1ZTt9SeSEMTWT3s9n65HqMn958OVSl5c5AE9JTRCo2fOj4qgUK+UVdcTJA0PTgWGyTa4jVpTtnabOTqqVEr163qCIunIBSLWbtHVzWwlqOjXH2U/YTIjmWFtF0ZM2Y2qmsLtiFCW2Yw1jVnKVa7T7KnmqEb1yEJyV9Puqkzz58ft6nUVRdlUloJdM40uZOjpwfju+hA1NhTP1KYH02JA6Yws+04v/+GKoAtq3s9RKWKdOAslTJ5pWxbAW2oeN8Q0yPeoubCJ8t6vS05+t2utn0BDfgaNKyVldj2i5f4y2v/x9uaEmk4VYQLAh6hZ/520N57bSAtP+dBKX68iz0w8Fs13/O76ADV2pg64PVFSVeRQjD/w5D0JH1X2gQcuv0RzFTUR85pEkgMiKLTTV/qA1YLDY98RWQLX97LrpbS2yTjrTO5QI47MCPTQMKdjvk3htOF97W5q4JYoVOZVz5SOLDibaaRc+u7eNgvJIEvbgbe+/A/WLalL3lpFMKadW6HvD9NYd+uG2q4TTKs8VlYQXhM0Eo2WozI2PfVGrM4WoI6PMUBwUGVEk82tiGFLKd2+X9Rx6+dMPzCk/91lLbYkgxnvF6IC9HXv1dNsJiXBABPQ3cQwx22Y+iX1eIkBasaYK5/MGY9xm+UlifD9Ud/WBbWc1uVd3+3HS2WGlWPG8FS1qpi382eZ/t2C8hDcBNXggFDZZryOVgHQRlxGUhAUsgY1gz31IRX+Uh5VuV8N0WFSi6omm+9akPt+WNd11LSoyzSJO0k0oYbChnp0tgX3Kji20R1qyAjT1ZRzmsQvGBnmaO94t1m2AoBtlzSKO6OhyGquYec8spDEbNM4Pp0OuV9xl9T/tt94W3CqNcVBVkz6DlulbzvbqzbG7h2feSL7F7/78pw71Vv3a4gT/YCfmtz3qZ/Pf/7iovBT9LhZDfTNboE6QMvIzpsRL/Dhh7GzpvWYJ/LJ+u4N9mgZarTgXr7ctmjrXnU9/eDbPvpyP/jyD5auWDTG3qzFZiG++OY71P6KZahpYIAmWduXw6TJGt1dMf/igvYIvZRJPqJgiraCmwr5jca6V9ZfihoO8xTmC09sI5kyA+LV7fiXLjEVcS7FpNvWLCIavsGL3RF/G2pTlIUUCWZcLmTByUPONAbjXwrHi8vKR8YpFVIWkmT7yv8uapBPbedFDVmc1QB+Xf86atncbevXvywSbipxvZhb+vvOGqhpWfZQbEHEDbgJhksr0D+7KGUpSHKe4NEWujFfSgb+fajdXFoSSTaISngZJ/mfxevmqBtslw7x7fsJtVe9yL8ONZY1F1geT2syDrmFx//0IlGpbxTHaF8I+nFE5kcEg9e+3n+J2uXY8N/b/74LR3cB5bYRFTXSFWSJlqj9yLg+zQaz3hPB+iSu/XBtVe+3UfH907K/vf+o9m+vPdPPFmk/tVDs9iT/Ft4XrD9ZP4+amDG4Q06hyWYPjE4/KDDZVkC+DXQYfDYNLo6gQ5cErX/O+8G6epBRwvVHAMuOHy1gSvdcLvTbF7SWdbslbm+lmdEizJA+5mPAUtu8Unt+5Gg19Hz7WxrALx/ULlkEAncehGX0DYDX0cTf2LzHHSqbRXl5/Thq85ZksUeHzrCeIK0tel67BiAN4jPFvezIPAebw0QpLNKhMQU4iGqAR5pP4RuOJR7ymDYKGwHr7VzQwSAfhhe5Ln0URnoxK9QuFX2yKGziNN5Qm0nxO8YLWHuZGTS0LCw5eHvR0dEhMM8TP/S768dRE2lPJ0JyJ9bumTNTELYWmcsyPLSQbbSypaMnSJGMVVf0DHVqLv9yyyiYeyIYrg8tSmSR32d8yS33wLJmCKR6+Tzk8i9NLRpeayZY75rDHNk3l2Xdi7NciP37bz4uvYS/uv4L1DbjYoGknqAI98q37xRIN2uDvBVPTaKNuPgmSarKkuLOAb1nLTOc2w3uIy6mrdsj01AAAbC77dHGpRsTUlwYRz6W0vTbh6HUc4kJRzgD2467vJOcWPsldbJui/7ULb/xr581SjdWvd03Q3JRJc4S2FzWBi4/OweeihTtt2Zbh5ztrRhihhXbpyZLZSr1JxtKV9hUYTGAh+2KDZBKQcJuNzHSLfMn7RHuKrFKlHgxia00mioSR1YWQKiFAelRqmVYW36eFhqLLX/1qP38WeNgkbG/RpHa5qtQW2UBr7GlHTIT9puy9Bop2Ek+ksBaoOE9YsvCOEpLblwNwZFKrOZQXD3LbY2KyFc36I0Uy6KTqsBWEpCrBzVIb8M4uGFF7ngOmGZrAaRtH/fHNh7CAbRnhTCtbp5vn3+SYdeH+ddRQ9oDGgmWBH9N1xwZ+0FyA85vwRh+wcWrJJE64RNyAXplsbxHOk6CCKahpPuREiMvxSHBGbNrBVmXnRMJZs4FWoTlgjq1i5qkmCSTpR3q3BqVeKfEjRUnB694MFBoAEfecFR7pqP7lVPKENzr4s3lqCx/2PX15+un77UIu4yxqmid2sJJzEji2GPfPmuMszx6aTaipr0s0HcdnV80deN601Q00xrDJscXkMwshhQ+2LpKz4VTsatvJDRprYJ8e8Cj3kqGEdoixnd2m3sDViLBOR9mN8J694n2esZX4djyu1j9NaW0KBy2tdolF9z6Yn3l59ZPoyZTklTZv2rWI1WtJnnaGq6LKqcIOAPw6C+YD83/WuimDdg5grQ08HcSotLoltsL85Mr8653ZBycDTF+92tZVrmrcZA0Uy/5/FWvK+6LDp0P+i0oX28+5oiMiBFS37zswta5m5D4K+unUYPEBtv2zeqXRJflm7/oV6Sb3MBkLog2SxpH8Q7OzMUaJTshhr5YMLRgQgh999LDzhuIDsAf/BTjWuUzbi+X3PWV+nUY4fYY84p5Cvdv0vdrDPMKx+d8bfC8rH4dpvlfv9cmfXsagLauzqIS+alfxjnQQURbGos/h9eIK08/56EtOupp6ybVnpYhppGBg2oa7HrrZuevt1em/3Mj0ZpIte4cbCkTAg/FbeiS8Z8gmgrRDja2FMwO1VEfY7FOmYXhEAjk8GkOBybE8en5mOji6N2Nal5UhfQRjOcnmpi831cTid9cP33WwuzntMCJvdLVKia6H85L8NLh2FZVlfxpj3ZEnnJ/qItuyRNS7QcmH62LLhK3eg8EtD/gh0pp02iLh8MByreaKXGARB7XtBc0kVrIqNcFgfPcIz6veVvoSdI5KGGAkjlpYZ6jJskd+nVc+9tvngpYkudFrezbNBDxybVOGla/SPaB/MkHCq8/vX4eNQQj7i1MxwFDe3a4+wuEMQ/nZXVzdvMFtZikJMijmMmeMK0Fkbquz/6C2mFnI7tDc0QtI3jiNKGWolCrdsYMjvjBZCs1TKY496PfmKjdgUGJHtgNNXbd3Tu0GkvJZ9ksb1ddPgI0cJrAIt2c6Z89a4i+0Ze8oyCJcos8Aqpmtz/H8J1oIaLR64qaY5AgsJ17NaWH0cW+Q68/B+yPDOj58ipL33cdw4lWUMtpYLLShtrtp3irTjthTVO+osZ4GCiR3aHkInUSeQW1kPOybNM9IIkCOYOZaReHAHdWg7v98rmTMNngvFqyydf8wvrpszYx49hTi8CNl2uc9aBO2uo4GCK3iPF4Pkj7KexQW51uHtQDgYKUxQU1pZo21OA3abjz2ncN0l2ITKlRY48aSReitLjoouNM2uAmzhrp6Znp59ojK2niK2qMBKFpgaCC266laYagI2YGjZomgqSRl75DvnB1asl2w7+Jmop9bhxpcldoO8/R5q3Ijk1qTFRacOH6ow1tHvdnza3SRGdeUJ9ldzxS392SOGqaMIvUgioumXSKQT8aavEetSVliqs5a27D4dxHyRmbhfSDKHu4r3gnqyZNSR+dpqYVLQPqQ7hQnSQoZ880kL5DLoPBQ/ikdMxziqMfSBP8s6ipTW/lgQkflIAXOWXnfqTjQAzqnKiEqIm/h6C9s5ADE93oe9Z4Lcj8jIxGVkQCYXr65qcM8OrpBhJqpDzGN6iN0lOkqooPUnb9eDtrPqchZc8QCVAj8r54I3TCY+YpIJlraTPACUaZrdX1RJiLBn9plhyKSZIw/0dRI7GOVuZKC4MWibtsV5OiMzP7MToNN9Pk2GGHGjghXNFpcEpIC7ubC39Y4zYd1VCTZJUAZgbVwpjAMEVsqnkjUvamc82JZM/sLSY33c6aysnA3h0qUNNB5qwNmSGYKu0NgxeYHK+JfFhS3LDgzzLtbfYabCdXixFJ/yhqSvFhfBwmRi0lOfPgNfMbRGHfMgsJkv071JC9QAaWEE0i1Mhs9Afmm9lsy8u9ZsmMINTaU7doEuQ2KHyHmpKQSliu54qRczsfMiS0k3QKQQ39sw01DasMSZP/pMyKhewzqdFtP2yiVkx2BbXq3NNLT8n2VyptP+2NoJpKOLr2PZOO7Gab7Woi67Cv4WvI76Ff885Cokspl6+z+2Lth/VMrJWohOs42OUv9jhzNDBwhhojgPdnbVkk/ouZXuf1XDGg3C5N3WubROOGGglpJiiAbJoSXX8Ol4mpajrOvfgPbDTNn8okNLlbmd7VMKadOU9/NjPpy+unUZsUry1kpRYRUOVIeqJe2t9X7hljI2Xd/uWhZ4LI9V7jSRDLnnv9ZdcPuJAkLGY/DRdrtYaZ7BStZNr83YLb7SGi7CwkBWr8vimMaV7PspBSJT4x1g8aS5iYp9tVFULP8wW1MWVa9K3mFqRUyMBlJkt44oCuxzx6z9/ZWRVq0YpwX4bgD9aPo+adU+Lq0PXSwxFEUjASaremLx8uUe2U4g416RgRWpkT0JNmYu40I3c2h0FKsVlqjaBWkAvLykDGPWrrJtmpgUHbuXaEIWyKUVWZ4Jgs0wo1OZqHQ0+9zVKWqokrQYe1pppjiZVlGJfBE34OmzY1x4/xcf8qavAtYt8dW1zGyzbSvDJJ0O6FHTQVTrf/Lsq2w3NevbKZ5QFJ2TMNvZgkd7GQKSQ3Uc7GwB0P3TJQkON03HkjRjFStdnO9SrPXz3CKhVIZEveyEypmuQweg4UlohZUnKoncnZ73PAGe7KQsm5gd8PwyBvhnGJs9hhv1PU/vGzdkHt9AS1afoItfOh0ihvbWwO7XkZJAqBc38Jz2gCf44a7L2NindBLVOfARjvRUnnXar23DOQeKBbU3wViqQUI+B/5ZEI5dzPBB79oSnOUqkI7JPBzanvlOJBa/9pq/EPrb8Mtegcrsh5cbNT/l/TBeGdjEozXoLqgYGSz1FjKjyVTRgJdtamCcaBuHpb/RwLKf1winkpkUcT1yiFQCV7CJw1InvncW4P6HHDFia9w4CqtHlaDF+nMP4b629DTSn5w3nxsyMCYOAj8wGMnWMPXyOrNfD9qYXkgMaoiuyGmmOOegieZFkQ22dDTTeV0SY85BaQNRqXJp1fUMPLBLVpZLw31cSl75rjuY8upeymh+p5P77+QtQU0vrZjdFHSzxgz0SKVGBuqOFkP0UNiXLGvwbitcMJz38g8FtXOA2aBXn1/LkWjXorClJKeYpcpqBml7KfsbPEBlTa4bAgIb0YkHmgXjP9oz7k9+61iPdNLsvPbh2CUlvbnC7vuKW2e+011Ci5AoWKoRbRa7in6UFo/LK8EdXbmHBoEkrwADXM0n6f861BgH5mJt7RPA8Rxog+LDeyhIHMzz9aFf0uapfDhAjPELLcTBvIjuh+YJjIdtaQjP/ch+Qa1PGhN/OCGs4GghBjguOSZwpBhw0140Si3elcmKGKzLMPFPyAJcNJOitPQ4i5sf4Q+NSMBKlU/4D62yvrL7OQVxPowoiQg1/1tDW+WJO6NtQ2dZjPUSMYDoEratAwOyykWHnQt0aSikiWkFkszv1liJJgM/CSfFBFIB1nMfthIX2Gv7gs6wCThNQy2esYYOP9H0atw22k7DKKCmdVOOkvIn5/1h0z+xe8kWtlUxVM8yG95BWGCBV9q61avJblDzLbnNGbKnna3/OWHUXQJfnR/E2CSf52WDW/iaMGaTdAyXvlqHx7/fRZo/HJZ5IJD+K16N3uW+3jtStvBGFugmzHxNvZDzYpEqM4z0Ra5644dv34AmrFm+kf54qIXl6i2j/chSR33rKMEkokbxo3yt22zt32UktMV9Rufyl1etFzp38XtTDBG1Ey4ZYbIabRhR52qMn9qg99TkqInIpuCePFtQ85LXQtMe/O8shLltIXRfFFrb6IkgXoWLC70PTDo6OZQFww5pHdrbY5HnoSVRNNO5YjsVUoN0zLlgZ6aRjRbh1OtSSGziuvi7/InCPUoZBV0lyNRTIpExHgt8/RK+vHzxrXNMeDDXgNOWGxid2Rd61m8uvKQ5+S8wlWV7dAqt+S+nhpeoQJ5oYGm5hEtITajfhPUkmonddeWShj/ES5CHea/VVb1OT8LwKgESXTbXQPyqSgBoeAAeAz0zYQo7wJQBZFDWr90ssXAnJYaMhMind325+/s34atQmS/cZJvaKmWW0iP6JTta2oGKojhlIKtuvOMOeQPevOK1P5mDOkQU1bpk9UOBMD9l76FlcCwSJfQIpldJPZb7xfCPNvb787a7xhr/6B4NxIQe3urG2LKFGabAw6t4O6iRIyUeB314+jRrPebIzx2zcJRvomcLp9Qb47NPF5dvAA+h4rNdiNIQY/eUIoPUYn743X1q8r7VZehTwGE+qlV7LL0o6bHZmpe2b3daXd+8e7n4H0MRKxwXuZHv96zva6QWOcbUFF/wFRzC+un0bN2iACSmU7rc2sOVnqkdijNuMUWvduWNRoTWMH4m0p5pmeQ6aTqz1jZYCEfDrFzHRrM+iR22Rc1kVRAm0AoEb//bruyX3y+FZJ49+ez/Z65iiGoMDCDYkSTlqX1d5tW/p9vSxrGNZp1OtTp1en2++uH0cNKgYdR3eijeoXpM1wNyI2qv0JnQOvHk7rILTWwpDWZMqP6ngJVLpWJRDZFCFPTIKUXiYqnSFMm6ooGpyoGvGPmbz9tlKgyhNiduutlEJ/1NYfqRHaqzBXY/A0wci7/f5AEzhy/bRUDdKP9BRrlNOiBf+X10+jBhA4d4jV3r6KRgrOOPM7b4S5caQvaIUaBkZ40VCoH2XSLVlCtXarM2nLW8CSU7vnMHEurZWbxhtBTOSsIotSUjsNBB0ITvL+/a8aB1f1TJLFgt0aIu9/AOtNPtRLzytKUVzaDNo2v7v+A9SSdT7vrb2G7aiXdi9XYG3bpsyNEL718cLAITFhXaeXfK6Ly0IF7KrNFMkF0qspIQiOnZXN7VHv+79x9ul/1BV5t2suDdbqctRey9kRhesFdy3kEnRRt+NMuwiNvVJkwOHnW/1OLfS2fho1k9+QWtSdWPAmspF2CrubAgJN04azRhEPzF7i+YlbQrefWj1pnsd2qlBJblc8L2U5QFet0urktFSigLxpGEBGlandx1Nbu6o3URr9cwrBqfiqT3X7fUQPszYS73XJVqr5e1C7+e8etZ9Hbc4TDdW001+/SpTCgD2c2/cbR44S09rokqYfSnU0nUg4a9KH0fzTYO3ucLixnJxbbjSTQMAwIigipGwSghgf+sNt6fRuMq+3T6WuUllpnM8tctCAxGl2GmB/WVLWV0r/co6pmF7lvX6Jd/DfnTVJTRCsuv0gJS4qZcn3td5hEGr2qDMNl/xPJkBCHvVTlAaIrGdKegWoPBtXz+aoW2P2OEAU0AGDNGxeLDr/lzVt4TceyV5X+KrGoBkSFu8xT3DAYO7UGjQ4CEYyEhoD09fniSBjO9G/L+71/wCcb6I4tlyDUAAAAABJRU5ErkJggg==" alt="שופ לייט">
+  <h1>כניסה לספירת מלאי</h1>
+  <label class="field"><span>שם משתמש</span><input class="input" id="user" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+  <label class="field"><span>סיסמה</span><input class="input" id="pass" dir="ltr" type="password" autocomplete="current-password" required></label>
+  <p class="error" id="loginError" role="alert"></p><br>
+  <button class="btn main wide" id="enter">כניסה</button>
+</form>
+
+<div id="app" hidden>
+  <div class="wrap">
+    <header>
+      <img id="logo" alt="שופ לייט">
+      <div class="me"><button id="link" type="button"><i></i><span></span></button><button id="exit" class="textbtn small" type="button">יציאה</button></div>
+    </header>
+    <div id="banner" class="banner" role="status" hidden></div>
+
+    <main id="scan">
+      <div id="target" class="banner" hidden></div>
+      <div id="window"><div id="idle">הדלק את הסורק וכוון את הברקוד לחלון הזה</div></div>
+      <div class="switch">
+        <button id="toggle" type="button" aria-pressed="false" aria-labelledby="toggleText">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="6" aria-hidden="true"><path d="M24 4v18M13.5 11.5a17 17 0 1 0 21 0"/></svg>
+        </button>
+        <div id="toggleText">הדלק סורק</div>
+      </div>
+      <div id="camError" class="error" role="alert" hidden></div>
+      <label id="photoBox" hidden>צלם תמונה של הברקוד במקום<input type="file" id="photo" accept="image/*" capture="environment"></label>
+      <section id="last" hidden aria-live="polite"></section>
+    </main>
+
+    <main id="search" hidden>
+      <div id="pickFor" class="banner" hidden></div>
+      <div class="stick"><input class="input" id="q" type="search" placeholder="שם, מק״ט או ברקוד" aria-label="חיפוש מוצר" autocomplete="off"></div>
+      <div id="results"></div>
+    </main>
+
+    <main id="mine" hidden>
+      <div class="head"><h1>הספירה שלי</h1><div id="mineSum" class="soft"></div></div>
+      <div class="stick"><input class="input" id="mq" type="search" placeholder="חיפוש בספירה שלי" aria-label="חיפוש בספירה שלי" autocomplete="off"></div>
+      <div id="mineList"></div>
+    </main>
+
+    <main id="admin" hidden>
+      <div class="tabs" role="tablist" id="adminTabs"></div>
+      <div id="adminBody"></div>
+    </main>
+  </div>
+  <nav aria-label="תפריט ראשי"><div id="nav"></div></nav>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js" defer></script>
+<script>
+(function () {
+  'use strict';
+  // הקישור של אפליקציית האינטרנט מ-Apps Script (מסתיים ב-/exec)
+  var API_URL = 'https://script.google.com/macros/s/AKfycbxMaE09ZK4q_yMGjcNYlGrfE14iEO5taFFBwcT-pY3bOlxDC3R6e3keZQgrb9K7PXk7/exec';
+
+  var SEND_MS = 8000;        // כמה זמן אוספים סריקות לפני שליחה
+  var IDLE_MS = 25000;       // כל כמה זמן בודקים שינויים כשאין מה לשלוח
+  var REPEAT_MS = 2000;      // הברקוד צריך לצאת מהחלון לפרק הזמן הזה לפני שייספר שוב
+  var CONFIRM_READS = 3;     // כמה קריאות זהות ברצף נדרשות כדי לספור
+  var CONFIRM_GAP_MS = 1200;
+  var LOOP_MS = 90;
+  var CAMERA = { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } };
+  var LABEL = { sku: 'מק״ט', name: 'שם', barcode: 'ברקוד' }, COL = { sku: 1, name: 2, barcode: 3 };
+  var FILE_HEADERS = ['קוד מיון פריט', 'מפתח פריט', 'שם פריט', 'בר קוד', 'יתרת הפריט', 'מחיר מכירה', 'נקודת הזמנה'];
+
+  var $ = function (id) { return document.getElementById(id); };
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      if (k === 'class') el.className = props[k];
+      else if (k.slice(0, 2) === 'on' || k in el && k !== 'list') el[k] = props[k];
+      else el.setAttribute(k, props[k]);
+    });
+    for (var i = 2; i < arguments.length; i++) [].concat(arguments[i]).forEach(function (c) { if (c !== null && c !== undefined && c !== false) el.append(c); });
+    return el;
+  }
+  function fill(el) { el.textContent = ''; for (var i = 1; i < arguments.length; i++) [].concat(arguments[i]).forEach(function (c) { if (c) el.append(c); }); }
+  function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; } }
+  function keep(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+  function round(n) { return Math.round(n * 1000) / 1000; }
+  function fmt(n) { return Number(n).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+  function units(n) { return n === 1 ? 'יחידה אחת' : fmt(n) + ' יחידות'; }
+  function kinds(n) { return n === 1 ? 'מוצר אחד' : fmt(n) + ' מוצרים'; }
+  function num(v) { return h('span', { class: 'num' }, String(v)); }
+  var toastTimer;
+  function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function () { $('toast').hidden = true; }, 3200); }
+
+  /* ================= מצב ================= */
+  var session = load('sl-session', null);   // {token, user}
+  var device = load('sl-device', '');
+  if (!device) { device = 'd-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)); keep('sl-device', device); }
+  var st = null;            // מה שנשמר בטלפון לכל משתמש
+  var view = {};            // מפתח -> [מפתח, מק"ט, שם, ברקוד, כמות, זמן], כולל מה שטרם נשלח
+  var catalog = { id: '', rows: [], at: {}, hay: [], codes: {} }, overlay = {}, overlayCodes = {};
+  var screen = 'scan', assign = null, pickCode = null, pending = 0, online = true, busy = false, sendTimer = 0, failures = 0, booted = 0;
+
+  function save() { if (!keep('sl-state-' + session.user.username, st)) toast('הזיכרון בדפדפן מלא. אל תסגור את הדף לפני שהנתונים נשלחו.'); }
+
+  /* ================= שרת ================= */
+  function api(action, data) {
+    var body = Object.assign({ action: action, token: session && session.token }, data || {});
+    return fetch(API_URL, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); }).catch(function () {
+      var e = new Error('אין חיבור לשרת'); e.code = 'net'; throw e;
+    }).then(function (out) {
+      if (out.ok) return out;
+      var e = new Error(out.error); e.code = out.code;
+      if (out.code === 'auth' && action !== 'login') showLogin('צריך להיכנס מחדש. מה שספרת שמור בטלפון.');
+      throw e;
+    });
+  }
+
+  function setLink() {
+    var el = $('link'), n = st ? st.queue.length : 0;
+    el.className = !online ? 'off' : n ? 'wait' : 'on';
+    el.lastChild.textContent = !online ? (n ? 'אין חיבור, ממתינות: ' + n : 'אין חיבור') : n ? 'ממתינות לשליחה: ' + n : 'הכול נשמר';
+  }
+
+  /** מחיל פעולה על רשימת השורות, באותם כללים שבשרת. */
+  function applyOp(rows, o) {
+    function row(k, s) { return rows[k] || (rows[k] = [k, s && s[0] || '', s && s[1] || '', s && s[2] || '', 0, '']); }
+    var r;
+    if (o.t === 'add') { r = row(o.k, o.s); r[4] = round(r[4] + o.d); if (r[4] <= 0) delete rows[o.k]; }
+    else if (o.t === 'set') row(o.k, o.s)[4] = o.q;
+    else if (o.t === 'del') delete rows[o.k];
+    else if (o.t === 'move' && rows[o.k]) { var q = rows[o.k][4]; delete rows[o.k]; r = row(o.to, o.s); r[4] = round(r[4] + q); }
+    else if (o.t === 'chg' && rows[o.k]) rows[o.k][COL[o.f]] = o.v;
+  }
+  function toMap(list) { var m = {}; list.forEach(function (r) { m[r[0]] = r.slice(); }); return m; }
+  function signature(rows) { var k = Object.keys(rows); return k.length + '/' + round(k.reduce(function (s, x) { return s + rows[x][4]; }, 0)); }
+
+  function rebuild() {
+    view = toMap(st.rows);
+    st.queue.forEach(function (o) { applyOp(view, o); });
+    buildOverlay();
+  }
+
+  function push(op) {
+    op.n = ++st.n;
+    st.queue.push(op); applyOp(view, op);
+    if (op.t === 'chg') buildOverlay();
+    save(); setLink();
+    schedule(SEND_MS, true);
+  }
+
+  function schedule(ms, keepSooner) {
+    if (keepSooner && sendTimer && schedule.at < Date.now() + ms) return;
+    clearTimeout(sendTimer); schedule.at = Date.now() + ms;
+    sendTimer = setTimeout(function () { sendTimer = 0; sync(); }, ms);
+  }
+
+  function sync() {
+    if (busy || !session || !st) return Promise.resolve();
+    clearTimeout(sendTimer); sendTimer = 0; busy = true;
+    var mine = booted, sent = st.countId ? st.queue.slice(0, 300) : [], next = IDLE_MS;
+    return api('sync', { device: device, countId: st.countId, rev: st.rev, full: st.full, seq: st.seq, ops: sent }).then(function (r) {
+      if (mine !== booted) return;
+      online = true; failures = 0;
+      if (st.countId !== r.countId) {
+        if (st.countId && st.queue.length) { next = 0; return newCountStarted(r.countId); }
+        st.lasts = []; st.countId = r.countId;
+      }
+      if (r.rows) st.rows = r.rows;
+      else if (sent.length) {
+        var m = toMap(st.rows);
+        sent.forEach(function (o) { applyOp(m, o); });
+        st.rows = Object.keys(m).map(function (k) { return m[k]; });
+      }
+      st.queue = st.queue.filter(function (o) { return o.n > r.done; });
+      st.rev = r.rev; st.locked = r.locked;
+      // הטלפון והגיליון לא תואמים (למשל אחרי עריכה ידנית בגיליון): מבקשים הכול מחדש
+      st.full = !r.rows && signature(toMap(st.rows)) !== r.sig;
+      (r.changes || []).forEach(function (c) { if (c.s === 'n') delete st.changes[c.id]; else st.changes[c.id] = c; });
+      st.seq = r.seq;
+      if (r.pending !== undefined && r.pending !== pending) { pending = r.pending; drawNav(); }
+      if (st.full || st.queue.length) next = 500;
+      save(); rebuild(); refresh();
+      if (r.catalog !== catalog.id) return loadCatalog(r.catalog);
+    }).catch(function (e) {
+      if (mine !== booted) return;
+      failures++;
+      online = e.code !== 'net';
+      next = Math.min(60000, 4000 * Math.pow(2, failures - 1)) * (0.7 + Math.random() * 0.6);
+      if (e.code === 'locked') { st.locked = true; online = true; next = IDLE_MS; refresh(); }
+      else if (e.code === 'count') { next = 0; return newCountStarted(0); }
+      else if (e.code !== 'net' && e.code !== 'busy') toast(e.message);
+    }).then(function () {
+      busy = false;
+      if (mine !== booted || !session) return;
+      setLink(); schedule(next);
+    });
+  }
+
+  function newCountStarted(id) {
+    var n = st.queue.length;
+    return ask({ title: 'המנהל פתח ספירה חדשה', body: 'יש בטלפון ' + n + ' פעולות מהספירה הקודמת שלא נשלחו. להוסיף אותן לספירה החדשה?', ok: 'הוסף לספירה החדשה', no: 'מחק אותן' }).then(function (yes) {
+      if (!yes) st.queue = [];
+      st.lasts = []; st.rows = []; st.rev = -1; st.full = true;
+      if (id) { st.countId = id; save(); rebuild(); refresh(); return; }
+      return api('sync', { device: device, ops: [], seq: st.seq, full: true }).then(function (r) { st.countId = r.countId; save(); rebuild(); refresh(); });
+    });
+  }
+
+  /* ================= רשימת המוצרים ================= */
+  function db() {
+    return new Promise(function (ok, no) {
+      var r = indexedDB.open('shoplight', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+      r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); };
+    });
+  }
+  function dbGet(key) { return db().then(function (d) { return new Promise(function (ok, no) { var r = d.transaction('kv').objectStore('kv').get(key); r.onsuccess = function () { ok(r.result); }; r.onerror = no; }); }).catch(function () { return null; }); }
+  function dbPut(key, v) { return db().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, key); t.oncomplete = ok; t.onerror = no; }); }).catch(function () {}); }
+
+  // מאחד סוגי גרשיים ואותיות, כדי שהחיפוש לא יתפספס
+  function norm(s) { return String(s).toLowerCase().replace(/[״”“]/g, '"').replace(/[׳’‘]/g, "'"); }
+  function real(code) { return code && code !== '0' ? code : ''; }
+
+  function setCatalog(id, rows) {
+    catalog = { id: id, rows: rows, at: Object.create(null), hay: [], codes: Object.create(null) };
+    rows.forEach(function (r, i) {
+      catalog.at[r[0]] = i;
+      catalog.hay.push(norm(r.join('\n')));
+      if (real(r[3])) (catalog.codes[r[3]] = catalog.codes[r[3]] || []).push(r[0]);
+    });
+    buildOverlay(); refresh();
+  }
+
+  var loadingCatalog = false;
+  function loadCatalog(id) {
+    if (!id) { setCatalog('', []); return; }
+    if (loadingCatalog) return;
+    loadingCatalog = true;
+    var rows = [], mine = booted;
+    function page() {
+      return api('products', { from: rows.length }).then(function (r) {
+        if (r.catalog !== id) { var e = new Error('הרשימה הוחלפה'); e.code = 'busy'; throw e; }
+        rows = rows.concat(r.rows);
+        showBanner('טוען את רשימת המוצרים: ' + fmt(rows.length) + ' מתוך ' + fmt(r.total));
+        if (rows.length < r.total && r.rows.length) return page();
+      });
+    }
+    showBanner('טוען את רשימת המוצרים');
+    return page().then(function () {
+      if (mine !== booted) return;
+      setCatalog(id, rows);
+      return dbPut('catalog', { id: id, rows: rows });
+    }).catch(function () { /* הסנכרון הבא ינסה שוב */ }).then(function () { loadingCatalog = false; refresh(); });
+  }
+
+  /** שינויים שאושרו ושינויים שממתינים, מעל הרשימה הבסיסית. */
+  function buildOverlay() {
+    overlay = Object.create(null); overlayCodes = Object.create(null);
+    if (!st) return;
+    function put(k, f, v, wait) {
+      var o = overlay[k] = overlay[k] || {};
+      if (wait) o[f + 'Wait'] = true; else o[f + 'Base'] = v;
+      o[f] = v;
+      if (f === 'barcode' && real(v)) (overlayCodes[v] = overlayCodes[v] || []).push(k);
+    }
+    var list = Object.keys(st.changes).map(function (id) { return st.changes[id]; });
+    list.sort(function (a, b) { return (a.s === 'w') - (b.s === 'w') || a.seq - b.seq; });
+    list.forEach(function (c) { put(c.k, c.f, c.v, c.s === 'w'); });
+    st.queue.forEach(function (o) { if (o.t === 'chg') put(o.k, o.f, o.v, true); });
+  }
+
+  function product(k) {
+    if (isUnknown(k)) return { k: k, unknown: true, sku: '', name: 'ברקוד לא מוכר', barcode: k.slice(1), wait: {} };
+    var i = catalog.at[k], r = i === undefined ? view[k] || [k, '', '', ''] : catalog.rows[i], o = overlay[k] || {};
+    var get = function (f) { return o[f] !== undefined ? o[f] : r[COL[f]]; };
+    return { k: k, sku: get('sku'), name: get('name'), barcode: real(get('barcode')), wait: { sku: o.skuWait, name: o.nameWait, barcode: o.barcodeWait } };
+  }
+  function isUnknown(k) { return k[0] === '?' && k.length > 1 && catalog.at[k] === undefined; }
+  function snap(p) { return p.unknown ? ['', p.name, p.barcode] : [p.sku, p.name, p.barcode]; }
+  function title(p) { return p.name || 'ללא שם, מפתח ' + p.k; }
+  function qty(k) { return view[k] ? view[k][4] : 0; }
+
+  /** כל המוצרים שהברקוד מוביל אליהם. */
+  function find(code) {
+    var out = [], tries = [code];
+    if (/^\d{12}$/.test(code)) tries.push('0' + code);
+    if (/^0\d{12}$/.test(code)) tries.push(code.slice(1));
+    tries.forEach(function (c) {
+      (catalog.codes[c] || []).forEach(function (k) {
+        // ברקוד שהוחלף באישור כבר לא שייך למוצר. בזמן המתנה שניהם מזוהים
+        var o = overlay[k];
+        if (!(o && o.barcodeBase !== undefined && o.barcodeBase !== c) && out.indexOf(k) < 0) out.push(k);
+      });
+      (overlayCodes[c] || []).forEach(function (k) {
+        var o = overlay[k];
+        if ((o.barcodeWait || o.barcodeBase === c) && out.indexOf(k) < 0) out.push(k);
+      });
+    });
+    return out;
+  }
+
+  function searchKeys(text) {
+    var words = norm(text).split(/\s+/).filter(Boolean), exact = norm(text).trim(), hits = [], seen = Object.create(null);
+    if (!words.length) return { keys: [], more: false };
+    function test(k, hay) {
+      for (var w = 0; w < words.length; w++) if (hay.indexOf(words[w]) < 0) return;
+      var p = product(k), n = norm(p.name);
+      var rank = norm(p.sku) === exact || norm(p.barcode) === exact || norm(k) === exact ? 0 : n.indexOf(exact) === 0 ? 1 : n.indexOf(exact) > 0 ? 2 : p.name ? 3 : 4;
+      hits.push([rank, k]); seen[k] = true;
+    }
+    Object.keys(overlay).forEach(function (k) { if (catalog.at[k] !== undefined) { var p = product(k); test(k, norm([k, p.sku, p.name, p.barcode].join('\n'))); seen[k] = true; } });
+    for (var i = 0; i < catalog.rows.length; i++) if (!seen[catalog.rows[i][0]]) test(catalog.rows[i][0], catalog.hay[i]);
+    hits.sort(function (a, b) { return a[0] - b[0]; });
+    return { keys: hits.slice(0, 60).map(function (x) { return x[1]; }), more: hits.length > 60, total: hits.length };
+  }
+
+  /* ================= חלונות ================= */
+  function dialog(build, onClose) {
+    var d = h('dialog', {}), result;
+    d.done = function (v) { result = v; d.close(); };
+    d.addEventListener('close', function () { d.remove(); onClose && onClose(result); });
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    build(d); document.body.append(d); d.showModal();
+    return d;
+  }
+  function anyDialog() { return !!document.querySelector('dialog[open]'); }
+  function top(d, text) { return h('div', { class: 'top' }, h('h2', {}, text), h('button', { class: 'close', type: 'button', 'aria-label': 'סגור', onclick: function () { d.close(); } }, '×')); }
+
+  /** התראה לפני פעולה רגישה. מחזיר true רק אחרי לחיצה על אישור. */
+  function ask(o) {
+    return new Promise(function (ok) {
+      dialog(function (d) {
+        d.append(h('h2', {}, o.title));
+        if (o.subject) d.append(h('p', { style: 'margin-bottom:12px' }, o.subject));
+        if (o.body) d.append(h('p', {}, o.body));
+        if (o.now !== undefined) d.append(h('div', { class: 'diff' },
+          h('div', {}, h('small', {}, 'קיים'), o.was === '' ? 'ריק' : String(o.was)),
+          h('div', { class: 'new' }, h('small', {}, 'חדש'), o.now === '' ? 'ריק' : String(o.now))));
+        if (o.warn) d.append(h('p', { class: 'error', style: 'margin-top:12px' }, o.warn));
+        d.append(h('div', { class: 'btns' },
+          h('button', { class: 'btn ' + (o.danger ? 'bad' : 'main'), type: 'button', onclick: function () { d.done(true); } }, o.ok || 'אישור'),
+          h('button', { class: 'btn quiet', type: 'button', onclick: function () { d.done(false); } }, o.no || 'ביטול')));
+      }, function (r) { ok(r === true); });
+    });
+  }
+
+  function askText(o) {
+    return new Promise(function (ok) {
+      dialog(function (d) {
+        var input = h('input', { class: 'input', value: o.value || '', maxLength: o.max || 200, inputMode: o.mode || 'text', type: 'text' });
+        if (o.ltr) input.dir = 'ltr';
+        d.append(h('form', { onsubmit: function (e) { e.preventDefault(); d.done(input.value.trim()); } },
+          h('h2', {}, o.title), h('label', { class: 'field' }, h('span', {}, o.label), input),
+          h('div', { class: 'btns' }, h('button', { class: 'btn main' }, 'המשך'), h('button', { class: 'btn quiet', type: 'button', onclick: function () { d.close(); } }, 'ביטול'))));
+        setTimeout(function () { input.focus(); input.select(); });
+      }, function (r) { ok(r === undefined ? null : r); });
+    });
+  }
+
+  /* ================= פעולות על מוצר ================= */
+  function editable() { if (st.locked) toast('הספירה נעולה על ידי המנהל'); return !st.locked; }
+
+  function addQty(k, d) { push({ t: 'add', k: k, d: d, s: snap(product(k)) }); }
+
+  function count(k, d) {
+    if (!editable()) return;
+    addQty(k, d);
+    st.lasts.push({ k: k, d: d }); if (st.lasts.length > 100) st.lasts.shift();
+    save(); drawLast();
+  }
+
+  function sentNote() { return session.user.manager ? 'נשמר לכולם' : 'נשמר, וממתין לאישור המנהל'; }
+
+  function change(k, f, v, extra) {
+    var p = product(k), old = p[f], warn = '';
+    if (v === old) { toast('זה כבר הערך הקיים'); return Promise.resolve(false); }
+    if (f === 'name' && !v) { toast('אי אפשר להשאיר שם ריק'); return Promise.resolve(false); }
+    if (v && f === 'barcode') {
+      var other = find(v).filter(function (x) { return x !== k; });
+      if (other.length) warn = 'הברקוד כבר שייך ל: ' + other.slice(0, 3).map(function (x) { return title(product(x)); }).join(', ');
+    }
+    if (v && f === 'sku') {
+      var same = searchKeys(v).keys.filter(function (x) { return x !== k && product(x).sku === v; });
+      if (same.length) warn = 'המק״ט כבר קיים ב: ' + title(product(same[0]));
+    }
+    return ask({ title: v ? (old ? 'לשנות ' : 'להוסיף ') + LABEL[f] + '?' : 'למחוק את ה' + LABEL[f] + '?', subject: title(p), was: old, now: v, warn: warn }).then(function (yes) {
+      if (!yes || !editable()) return false;
+      push({ t: 'chg', k: k, f: f, v: v });
+      if (extra) extra();
+      toast(sentNote()); refresh();
+      return true;
+    });
+  }
+
+  function editField(k, f) {
+    var p = product(k);
+    return askText({ title: (p[f] ? 'עריכת ' : 'הוספת ') + LABEL[f], label: title(p), value: p[f], ltr: f !== 'name', max: f === 'name' ? 200 : 60 }).then(function (v) { return v === null ? false : change(k, f, v); });
+  }
+
+  function setQtyAsk(k) {
+    var p = product(k), was = qty(k);
+    return askText({ title: 'שינוי הכמות שספרת', label: title(p), value: String(was), mode: 'decimal', ltr: true, max: 10 }).then(function (v) {
+      if (v === null) return;
+      var q = parseQty(v);
+      if (q === null) { toast('הכמות אינה תקינה'); return; }
+      if (q === was) return;
+      return ask({ title: 'לשנות את הכמות?', subject: title(p), was: fmt(was), now: fmt(q) }).then(function (yes) {
+        if (!yes || !editable()) return;
+        push({ t: 'set', k: k, q: q, s: snap(p) });
+        forget(k); refresh();
+      });
+    });
+  }
+
+  function removeRow(k) {
+    var p = product(k);
+    return ask({ title: 'למחוק את הרשומה מהספירה שלך?', subject: title(p), body: 'יימחקו ' + units(qty(k)) + '. המוצר עצמו נשאר ברשימה.', ok: 'מחק', danger: true }).then(function (yes) {
+      if (!yes || !editable()) return false;
+      push({ t: 'del', k: k }); forget(k); refresh();
+      return true;
+    });
+  }
+  function forget(k) { st.lasts = st.lasts.filter(function (x) { return x.k !== k; }); save(); }
+  function parseQty(v) { v = Number(String(v).replace(',', '.')); return isFinite(v) && v >= 0 && v <= 99999 && String(v) !== '' ? round(v) : null; }
+
+  /** ברקוד לא מוכר שהעובד בוחר לו מוצר קיים. */
+  function assignUnknown(code, k) {
+    return change(k, 'barcode', code, function () {
+      var from = '?' + code;
+      if (view[from]) push({ t: 'move', k: from, to: k, s: [product(k).sku, product(k).name, code] });
+      st.lasts.forEach(function (x) { if (x.k === from) x.k = k; });
+    }).then(function (done) { if (done) { pickCode = null; go('scan'); } return done; });
+  }
+
+  function facts(p) {
+    return h('dl', { class: 'facts' },
+      h('div', {}, h('dt', {}, 'מק״ט'), h('dd', {}, p.sku ? num(p.sku) : 'חסר', p.wait.sku ? h('span', { class: 'chip' }, 'ממתין') : null)),
+      h('div', {}, h('dt', {}, 'ברקוד'), h('dd', {}, p.barcode ? num(p.barcode) : 'חסר', p.wait.barcode ? h('span', { class: 'chip' }, 'ממתין') : null)));
+  }
+
+  function stepper(value, min, onChange, label) {
+    var input = h('input', { type: 'text', inputMode: 'decimal', value: String(value), 'aria-label': label });
+    function set(v) { v = parseQty(v); if (v === null || v < min) { input.value = String(stepper.v); return; } input.value = String(v); onChange(v); }
+    input.onfocus = function () { stepper.v = input.value; input.select(); };
+    input.onchange = function () { set(input.value); };
+    input.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } };
+    var btn = function (t, d, l) { return h('button', { type: 'button', 'aria-label': l, onclick: function () { stepper.v = input.value; set(round((parseQty(input.value) || 0) + d)); } }, t); };
+    return h('div', { class: 'step' }, btn('−', -1, 'הפחת יחידה'), input, btn('+', 1, 'הוסף יחידה'));
+  }
+
+  /** כרטיס המוצר: אותו כרטיס בחיפוש, בסריקה וב"הספירה שלי". */
+  function openProduct(k) {
+    var amount = 1;
+    dialog(function (d) {
+      function draw() {
+        var p = product(k), counted = view[k] !== undefined;
+        var line = function (f) {
+          return h('div', { class: 'edit' },
+            h('div', {}, h('div', { class: 'soft' }, LABEL[f], p.wait[f] ? h('span', { class: 'chip' }, 'ממתין לאישור') : null), h('div', { class: 'v' }, p[f] ? (f === 'name' ? p[f] : num(p[f])) : 'חסר')),
+            p.unknown ? null : h('button', { class: 'textbtn', type: 'button', onclick: function () { editField(k, f).then(draw); } }, p[f] ? 'ערוך' : 'הוסף'));
+        };
+        fill(d, top(d, title(p)),
+          p.unknown ? line('barcode') : [line('sku'), line('name'), line('barcode')],
+          h('div', { class: 'edit' }, h('div', {}, h('div', { class: 'soft' }, 'הכמות שספרת'), h('div', { class: 'v' }, num(fmt(qty(k))))),
+            counted ? h('button', { class: 'textbtn', type: 'button', onclick: function () { setQtyAsk(k).then(draw); } }, 'שנה') : null),
+          h('div', { class: 'addrow' }, stepper(amount, 0, function (v) { amount = v; }, 'כמות להוספה'),
+            h('button', { class: 'btn main', type: 'button', onclick: function () { if (!amount || !editable()) return; count(k, amount); toast('נוספו ' + units(amount)); amount = 1; draw(); refresh(); } }, 'הוסף לספירה')),
+          h('div', { class: 'btns' },
+            p.unknown
+              ? h('button', { class: 'btn', type: 'button', onclick: function () { d.close(); pickCode = p.barcode; go('search'); } }, 'שייך למוצר קיים')
+              : [p.barcode ? h('button', { class: 'btn', type: 'button', onclick: function () { d.close(); go('scan'); startCamera(); } }, 'המשך לסרוק') : null,
+                h('button', { class: 'btn', type: 'button', onclick: function () { d.close(); assign = k; go('scan'); startCamera(); } }, p.barcode ? 'סרוק ברקוד חדש' : 'סרוק ושייך ברקוד')],
+            counted ? h('button', { class: 'btn bad', type: 'button', onclick: function () { removeRow(k).then(function (done) { if (done) d.close(); }); } }, 'מחק רשומה') : null));
+      }
+      draw();
+    });
+  }
+
+  function itemRow(k, onclick, extra) {
+    var p = product(k), q = qty(k);
+    return h('li', {}, h('button', { class: 'item', type: 'button', onclick: onclick || function () { openProduct(k); } },
+      h('span', {}, h('span', { class: 'name' }, title(p)), p.wait.name ? h('span', { class: 'chip' }, 'ממתין') : null, p.unknown ? h('span', { class: 'facts' }, num(p.barcode)) : facts(p), extra || null),
+      view[k] ? h('span', { class: 'qty num', 'aria-label': 'ספרת ' + fmt(q) }, fmt(q)) : null));
+  }
+
+  /* ================= מסכים ================= */
+  var ICONS = {
+    scan: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 8v8M12 8v8M16 8v8',
+    search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20',
+    mine: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+    admin: 'M4 20v-8M10 20V4M16 20v-6M21 20H3'
+  };
+  function icon(name) {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('aria-hidden', 'true');
+    p.setAttribute('d', ICONS[name]); s.append(p); return s;
+  }
+  function drawNav() {
+    var items = [['scan', 'סריקה'], ['search', 'חיפוש מוצר'], ['mine', 'הספירה שלי']];
+    if (session.user.manager) items.push(['admin', 'ניהול']);
+    fill($('nav'), items.map(function (x) {
+      return h('button', { type: 'button', 'aria-current': screen === x[0] ? 'page' : 'false', onclick: function () { pickCode = null; assign = null; go(x[0]); } },
+        icon(x[0]), x[1], x[0] === 'admin' && pending ? h('span', { class: 'badge', 'aria-label': pending + ' ממתינים לאישור' }, String(pending)) : null);
+    }));
+  }
+
+  function go(name) {
+    if (screen === 'scan' && name !== 'scan' && running) stop();
+    screen = name;
+    ['scan', 'search', 'mine', 'admin'].forEach(function (s) { $(s).hidden = s !== name; });
+    drawNav(); refresh(); window.scrollTo(0, 0);
+    if (name === 'admin') drawAdmin();
+    if (name === 'search' && !anyDialog()) $('q').focus();
+  }
+
+  function showBanner(text) { $('banner').textContent = text || ''; $('banner').hidden = !text; }
+
+  function refresh() {
+    if (!st) return;
+    setLink();
+    if (!loadingCatalog) showBanner(st.locked ? 'הספירה נעולה. אפשר לצפות, אי אפשר לשנות.' : !catalog.rows.length ? (session.user.manager ? 'עוד אין רשימת מוצרים. טען את הקובץ מחשבשבת דרך ניהול, מוצרים.' : 'המנהל עוד לא טען את רשימת המוצרים.') : '');
+    if (screen === 'scan') drawLast();
+    if (screen === 'search') drawSearch();
+    if (screen === 'mine') drawMine();
+  }
+
+  function drawLast() {
+    var t = $('target');
+    t.hidden = !assign;
+    if (assign) fill(t, 'סרוק את הברקוד של: ', h('b', {}, title(product(assign))), h('br'), h('button', { class: 'textbtn', type: 'button', onclick: function () { assign = null; drawLast(); } }, 'ביטול השיוך'));
+    var el = $('last'), last = st.lasts[st.lasts.length - 1];
+    if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; // לא מוחקים כמות באמצע הקלדה
+    el.hidden = !last || !!assign;
+    if (el.hidden) return;
+    var p = product(last.k);
+    fill(el, h('div', { class: 'name' }, title(p), p.wait.name ? h('span', { class: 'chip' }, 'ממתין') : null), p.unknown ? num(p.barcode) : facts(p),
+      h('div', { class: 'row' },
+        stepper(last.d, 0.001, function (v) {
+          if (!editable()) return drawLast();
+          var diff = round(v - last.d);
+          if (diff) { last.d = v; addQty(last.k, diff); save(); }
+          document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.blur(); drawLast();
+        }, 'כמות בסריקה הזו, כולל היחידה שנסרקה'),
+        h('div', { class: 'total' }, 'סה״כ ספרת', h('b', { class: 'num' }, fmt(qty(last.k))))),
+      h('div', { class: 'btns', style: 'margin-top:14px' },
+        p.unknown ? h('button', { class: 'btn main', type: 'button', onclick: function () { pickCode = p.barcode; go('search'); } }, 'שייך למוצר קיים')
+          : h('button', { class: 'btn', type: 'button', onclick: function () { openProduct(last.k); } }, 'פרטים ועריכה'),
+        h('button', { class: 'btn', type: 'button', onclick: function () { if (!editable()) return; st.lasts.pop(); addQty(last.k, -last.d); save(); toast('הספירה האחרונה בוטלה'); drawLast(); } }, 'בטל אחרונה')));
+  }
+
+  function drawSearch() {
+    var b = $('pickFor'); b.hidden = !pickCode;
+    if (pickCode) fill(b, 'בחר את המוצר של ברקוד ', num(pickCode), h('br'), h('button', { class: 'textbtn', type: 'button', onclick: function () { pickCode = null; drawSearch(); } }, 'ביטול השיוך'));
+    var text = $('q').value, r = searchKeys(text);
+    fill($('results'), !text.trim() ? h('p', { class: 'empty' }, catalog.rows.length ? 'הקלד חלק מהשם, מק״ט, ברקוד או מפתח פריט' : 'רשימת המוצרים ריקה')
+      : !r.keys.length ? h('p', { class: 'empty' }, 'לא נמצא מוצר מתאים')
+      : [h('ul', {}, r.keys.map(function (k) { return itemRow(k, pickCode ? function () { assignUnknown(pickCode, k); } : null); })),
+        r.more ? h('p', { class: 'empty' }, 'מוצגים 60 מתוך ' + fmt(r.total) + '. הוסף מילה כדי לצמצם.') : null]);
+  }
+
+  function drawMine() {
+    var keys = Object.keys(view), words = norm($('mq').value).split(/\s+/).filter(Boolean);
+    $('mineSum').textContent = keys.length ? kinds(keys.length) + ', ' + units(round(keys.reduce(function (s, k) { return s + view[k][4]; }, 0))) : '';
+    var order = Object.create(null); st.queue.forEach(function (o, i) { order[o.to || o.k] = i + 1; });
+    var stamp = function (k) { var t = view[k][5]; return order[k] ? '9' + String(order[k]).padStart(9, '0') : t.slice(6, 10) + t.slice(3, 5) + t.slice(0, 2) + t.slice(10); };
+    keys = keys.filter(function (k) { var p = product(k), hay = norm([k, p.sku, p.name, p.barcode].join('\n')); return words.every(function (w) { return hay.indexOf(w) >= 0; }); })
+      .sort(function (a, b) { return stamp(b) < stamp(a) ? -1 : 1; });
+    fill($('mineList'), keys.length ? h('ul', {}, keys.slice(0, 300).map(function (k) { return itemRow(k); })) : h('p', { class: 'empty' }, words.length ? 'לא נמצא בספירה שלך' : 'עוד לא ספרת מוצרים'),
+      keys.length > 300 ? h('p', { class: 'empty' }, 'מוצגים 300 האחרונים. חפש כדי למצוא מוצר אחר.') : null);
+  }
+
+  /* ================= מסכי מנהל ================= */
+  var adminTab = 'dash', adminTimer = 0, adminRun = 0;
+  function drawAdmin() {
+    clearTimeout(adminTimer);
+    var tabs = [['dash', 'דשבורד'], ['changes', 'אישורים'], ['users', 'עובדים'], ['products', 'מוצרים וספירה']];
+    fill($('adminTabs'), tabs.map(function (t) {
+      return h('button', { type: 'button', role: 'tab', 'aria-selected': String(adminTab === t[0]), onclick: function () { adminTab = t[0]; fill($('adminBody'), h('p', { class: 'empty' }, 'טוען')); drawAdmin(); } }, t[1], t[0] === 'changes' && pending ? [' ', h('span', { class: 'badge' }, String(pending))] : null);
+    }));
+    ({ dash: adminDash, changes: adminChanges, users: adminUsers, products: adminProducts })[adminTab]();
+  }
+  function adminShow(action, data, draw) {
+    var run = ++adminRun;
+    return api(action, data).then(function (r) { if (run === adminRun && screen === 'admin') draw(r); }).catch(function (e) {
+      if (run === adminRun) fill($('adminBody'), h('p', { class: 'empty error' }, e.message), h('button', { class: 'btn wide', type: 'button', onclick: drawAdmin }, 'נסה שוב'));
+    });
+  }
+  function act(btn, promise) { btn.disabled = true; return promise().catch(function (e) { toast(e.message); }).then(function () { btn.disabled = false; }); }
+
+  function adminDash() {
+    adminShow('dash', {}, function (r) {
+      pending = r.pending;
+      fill($('adminBody'),
+        h('div', { class: 'stats' }, h('div', {}, h('b', { class: 'num' }, fmt(r.kinds)), 'סוגי מוצרים'), h('div', {}, h('b', { class: 'num' }, fmt(r.units)), 'יחידות'), h('div', {}, h('b', { class: 'num' }, fmt(r.pending)), 'ממתינים לאישור')),
+        h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'עובד'), h('th', { class: 'n' }, 'סוגי מוצרים'), h('th', { class: 'n' }, 'יחידות'), h('th', { class: 'n' }, 'עדכון אחרון'))),
+          h('tbody', {}, r.workers.map(function (w) {
+            return h('tr', {}, h('td', {}, h('button', { class: 'textbtn', type: 'button', onclick: function () { workerDialog(w); } }, w.name)), h('td', { class: 'n' }, num(fmt(w.kinds))), h('td', { class: 'n' }, num(fmt(w.units))), h('td', { class: 'n' }, w.last ? num(w.last.slice(0, 5) + ' ' + w.last.slice(11, 16)) : '-'));
+          }))),
+        h('p', { class: 'soft small', style: 'margin-top:12px' }, 'לחיצה על שם העובד מציגה כמה ספר מכל מוצר. מתעדכן כל 30 שניות.'));
+    }).then(function () { if (screen === 'admin' && adminTab === 'dash' && !document.hidden) adminTimer = setTimeout(function () { if (screen === 'admin' && adminTab === 'dash') adminDash(); }, 30000); });
+  }
+
+  function workerDialog(w) {
+    dialog(function (d) {
+      fill(d, top(d, w.name), h('p', { class: 'empty' }, 'טוען'));
+      api('worker', { username: w.username }).then(function (r) {
+        var rows = r.rows.sort(function (a, b) { return b[4] - a[4]; });
+        fill(d, top(d, r.name), h('p', { class: 'soft' }, kinds(rows.length) + ', ' + units(round(rows.reduce(function (s, x) { return s + x[4]; }, 0)))),
+          h('ul', {}, rows.slice(0, 500).map(function (x) {
+            return h('li', { class: 'item' }, h('span', {}, h('span', { class: 'name' }, x[2] || 'ללא שם, מפתח ' + x[0]), h('dl', { class: 'facts' }, h('div', {}, h('dt', {}, 'מק״ט'), h('dd', {}, x[1] ? num(x[1]) : 'חסר')), h('div', {}, h('dt', {}, 'ברקוד'), h('dd', {}, real(x[3]) ? num(x[3]) : 'חסר')))), h('span', { class: 'qty num' }, fmt(x[4])));
+          })), rows.length > 500 ? h('p', { class: 'empty' }, 'מוצגים 500 המוצרים עם הכמות הגדולה ביותר. הרשימה המלאה בגיליון.') : null);
+      }).catch(function (e) { fill(d, top(d, w.name), h('p', { class: 'error' }, e.message)); });
+    });
+  }
+
+  function adminChanges() {
+    Promise.all([api('changes'), api('unknown')]).then(function (both) {
+      if (screen !== 'admin' || adminTab !== 'changes') return;
+      var list = both[0].changes, groups = {}, order = [];
+      if (pending !== list.length) { pending = list.length; drawNav(); }
+      list.forEach(function (c) { var g = JSON.stringify([c.k, c.f]); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(c); });
+      var distinct = function (g) { return groups[g].filter(function (c, i, a) { return a.findIndex(function (x) { return x.v === c.v; }) === i; }); };
+      var clean = order.filter(function (g) { return distinct(g).length === 1 && !groups[g][0].taken.length; });
+      order.sort(function (a, b) { return clean.indexOf(a) >= 0 === clean.indexOf(b) >= 0 ? 0 : clean.indexOf(a) >= 0 ? 1 : -1; });
+      var decide = function (btn, decisions) { return act(btn, function () { return api('decide', { decisions: decisions }).then(function (r) { pending = r.pending; drawNav(); adminChanges(); sync(); }); }); };
+      var yes = function (c) { return { id: c.id, yes: true }; }, no = function (c) { return { id: c.id, yes: false }; };
+      fill($('adminBody'),
+        clean.length > 1 ? h('button', { class: 'btn main wide', type: 'button', onclick: function (e) {
+          var btn = e.currentTarget;
+          ask({ title: 'לאשר ' + clean.length + ' שינויים?', body: 'יאושרו רק שינויים בלי הצעה סותרת ובלי ברקוד ששייך למוצר אחר.', ok: 'אשר הכול' }).then(function (ok) { if (ok) decide(btn, clean.map(function (g) { return yes(groups[g][0]); })); });
+        } }, 'אשר את כל ה-' + clean.length + ' בלי התנגשות') : null,
+        order.length ? order.map(function (g) {
+          var all = groups[g], c = all[0], opts = distinct(g), f = c.f;
+          return h('div', { class: 'card' }, h('div', { class: 'name' }, c.name || 'ללא שם, מפתח ' + c.k), h('div', { class: 'soft small' }, 'מק״ט ', c.sku ? num(c.sku) : 'חסר', ', ברקוד ', real(c.barcode) ? num(c.barcode) : 'חסר'),
+            opts.length > 1 ? h('p', { class: 'error' }, 'יש הצעות שונות ל' + LABEL[f] + '. בחר אחת.') : null,
+            h('div', { class: 'diff' }, h('div', {}, h('small', {}, LABEL[f] + ' קיים'), c.old === '' ? 'ריק' : c.old),
+              opts.map(function (o) {
+                return h('div', { class: 'new' }, h('small', {}, 'הצעה של ' + o.worker + ', ' + o.time.slice(11, 16)), o.v === '' ? 'מחיקה' : o.v,
+                  o.taken.length ? h('div', { class: 'error small' }, 'הברקוד כבר שייך ל: ' + o.taken.join(', ')) : null,
+                  opts.length > 1 ? h('div', { class: 'btns', style: 'margin-top:8px' }, h('button', { class: 'btn main', type: 'button', onclick: function (e) { decide(e.currentTarget, [yes(o)]); } }, 'בחר בהצעה הזו')) : null);
+              })),
+            h('div', { class: 'btns' }, opts.length === 1 ? h('button', { class: 'btn main', type: 'button', onclick: function (e) { decide(e.currentTarget, [yes(c)]); } }, 'אשר') : null,
+              h('button', { class: 'btn quiet', type: 'button', onclick: function (e) { decide(e.currentTarget, all.map(no)); } }, opts.length > 1 ? 'דחה את כולן' : 'דחה')));
+        }) : h('p', { class: 'empty' }, 'אין שינויים שממתינים לאישור'),
+        both[1].items.length ? [h('h2', { style: 'margin-top:26px' }, 'ברקודים לא מוכרים'), both[1].items.map(function (u) {
+          return h('div', { class: 'card addrow' }, h('div', {}, h('b', { class: 'num' }, u.code), h('div', { class: 'soft small' }, units(u.qty) + ', ' + u.workers.join(', '))),
+            h('button', { class: 'btn', type: 'button', onclick: function () { pickProduct('המוצר של ברקוד ' + u.code).then(function (k) {
+              if (!k) return;
+              var p = product(k);
+              return ask({ title: 'לשייך את הברקוד?', subject: title(p), was: p.barcode, now: u.code, body: '' }).then(function (ok) { if (ok) return api('assignUnknown', { code: u.code, key: k }).then(function () { toast('הברקוד שויך'); adminChanges(); sync(); }); });
+            }).catch(function (e) { toast(e.message); }); } }, 'שייך'));
+        })] : null);
+    }).catch(function (e) { if (screen === 'admin' && adminTab === 'changes') fill($('adminBody'), h('p', { class: 'empty error' }, e.message), h('button', { class: 'btn wide', type: 'button', onclick: drawAdmin }, 'נסה שוב')); });
+  }
+
+  function pickProduct(text) {
+    return new Promise(function (ok) {
+      dialog(function (d) {
+        var out = h('div', {}), input = h('input', { class: 'input', type: 'search', placeholder: 'שם, מק״ט או מפתח פריט', 'aria-label': 'חיפוש מוצר' });
+        input.oninput = function () { fill(out, h('ul', {}, searchKeys(input.value).keys.slice(0, 25).map(function (k) { return itemRow(k, function () { d.done(k); }); }))); };
+        d.append(top(d, text), input, out);
+      }, ok);
+    });
+  }
+
+  function adminUsers() {
+    adminShow('users', {}, drawUsers);
+  }
+  function drawUsers(r) {
+    fill($('adminBody'), h('button', { class: 'btn main wide', type: 'button', onclick: function () { userDialog(null); } }, 'הוסף עובד'),
+      h('ul', { style: 'margin-top:8px' }, r.users.map(function (u) {
+        return h('li', {}, h('button', { class: 'item', type: 'button', onclick: function () { userDialog(u); } }, h('span', {}, h('span', { class: 'name' }, u.name), u.manager ? h('span', { class: 'chip' }, 'מנהל') : null, !u.active ? h('span', { class: 'chip' }, 'מושבת') : null, h('div', { class: 'soft' }, num(u.username))), h('span', { class: 'soft' }, 'ערוך')));
+      })));
+  }
+  function userDialog(u) {
+    dialog(function (d) {
+      var name = h('input', { class: 'input', value: u ? u.name : '', maxLength: 40, required: true, autocomplete: 'off' });
+      var user = h('input', { class: 'input', dir: 'ltr', value: u ? u.username : '', maxLength: 40, required: true, disabled: !!u, autocapitalize: 'none', autocomplete: 'off', spellcheck: false });
+      var pass = h('input', { class: 'input', dir: 'ltr', type: 'text', minLength: 6, maxLength: 100, required: !u, autocapitalize: 'none', autocomplete: 'off', spellcheck: false });
+      var active = h('input', { type: 'checkbox', checked: u ? u.active : true }), manager = h('input', { type: 'checkbox', checked: u ? u.manager : false });
+      var error = h('p', { class: 'error', role: 'alert' });
+      var btn = h('button', { class: 'btn main' }, u ? 'שמור' : 'הוסף');
+      d.append(h('form', { onsubmit: function (e) {
+        e.preventDefault(); error.textContent = '';
+        var what = [];
+        if (u) {
+          if (name.value.trim() !== u.name) what.push('השם ישתנה ל' + name.value.trim());
+          if (pass.value) what.push('הסיסמה תוחלף, והעובד יצטרך להיכנס מחדש');
+          if (active.checked !== u.active) what.push(active.checked ? 'העובד יופעל' : 'העובד יושבת. הספירה שלו נשמרת');
+          if (manager.checked !== u.manager) what.push(manager.checked ? 'העובד יקבל הרשאת מנהל' : 'הרשאת המנהל תוסר');
+          if (!what.length) return d.close();
+        }
+        (u ? ask({ title: 'לשמור את השינויים?', subject: u.name, body: what.join('. ') + '.' }) : Promise.resolve(true)).then(function (ok) {
+          if (!ok) return;
+          btn.disabled = true;
+          return api('saveUser', { user: { username: user.value.trim(), name: name.value.trim(), password: pass.value, active: active.checked, manager: manager.checked, isNew: !u } })
+            .then(function (r) { d.close(); drawUsers(r); toast('נשמר'); }).catch(function (e) { error.textContent = e.message; btn.disabled = false; });
+        });
+      } }, top(d, u ? 'עריכת עובד' : 'עובד חדש'),
+        h('label', { class: 'field' }, h('span', {}, 'שם'), name), h('label', { class: 'field' }, h('span', {}, 'שם משתמש לכניסה, באנגלית'), user),
+        h('label', { class: 'field' }, h('span', {}, u ? 'סיסמה חדשה (ריק = ללא שינוי)' : 'סיסמה, לפחות 6 תווים'), pass),
+        u ? h('label', { class: 'check' }, active, 'פעיל') : null, h('label', { class: 'check' }, manager, 'הרשאת מנהל'), error,
+        h('div', { class: 'btns' }, btn, h('button', { class: 'btn quiet', type: 'button', onclick: function () { d.close(); } }, 'ביטול'))));
+    });
+  }
+
+  function adminProducts() {
+    var file = h('input', { type: 'file', accept: '.xlsx', hidden: true }), status = h('p', { class: 'soft', role: 'status' });
+    file.onchange = function () { var f = file.files[0]; file.value = ''; if (f) importFile(f, status); };
+    fill($('adminBody'),
+      h('div', { class: 'part', style: 'padding-top:0' }, h('h2', {}, 'רשימת המוצרים'), h('p', { class: 'soft' }, catalog.rows.length ? 'טעונים ' + kinds(catalog.rows.length) + '. טעינת קובץ חדש שומרת מק״טים, תיקונים שאושרו וספירות.' : 'טען את קובץ האקסל מחשבשבת. עדיף ממחשב.'), file,
+        h('button', { class: 'btn main', type: 'button', onclick: function () { file.click(); } }, 'בחר קובץ אקסל'), status),
+      h('div', { class: 'part' }, h('h2', {}, st.locked ? 'הספירה נעולה' : 'הספירה פתוחה'), h('p', { class: 'soft' }, st.locked ? 'העובדים רואים את הספירה שלהם ולא יכולים לשנות אותה.' : 'נעילה עוצרת סריקות ועריכות של כל העובדים.'),
+        h('button', { class: 'btn', type: 'button', onclick: function (e) {
+          var btn = e.currentTarget, to = !st.locked;
+          ask({ title: to ? 'לנעול את הספירה?' : 'לפתוח את הספירה?', body: to ? 'סריקות שעוד לא נשלחו מהטלפונים יחכו עד שתפתח שוב.' : 'העובדים יוכלו לסרוק ולערוך שוב.', ok: to ? 'נעל' : 'פתח' }).then(function (ok) {
+            if (ok) act(btn, function () { return api('lockCount', { locked: to }).then(function (r) { st.locked = r.locked; save(); refresh(); drawAdmin(); }); });
+          });
+        } }, st.locked ? 'פתח את הספירה' : 'נעל את הספירה')),
+      h('div', { class: 'part' }, h('h2', {}, 'ספירה חדשה'), h('p', { class: 'soft' }, 'הגיליונות הנוכחיים נשמרים כארכיון, וכל עובד מתחיל מגיליון ריק. צריך לנעול קודם את הספירה.'),
+        h('button', { class: 'btn', type: 'button', disabled: !st.locked, onclick: function (e) {
+          var btn = e.currentTarget;
+          ask({ title: 'להתחיל ספירה חדשה?', body: 'הספירה של כל העובדים תעבור לארכיון בגיליון. ודא קודם שבכל הטלפונים כתוב "הכול נשמר".', ok: 'התחל ספירה חדשה', danger: true }).then(function (ok) {
+            if (ok) act(btn, function () { return api('newCount').then(function () { toast('נפתחה ספירה חדשה'); return sync(); }).then(drawAdmin); });
+          });
+        } }, 'התחל ספירה חדשה')));
+  }
+
+  /* ================= קריאת קובץ האקסל ================= */
+  function unzip(buffer) {
+    var v = new DataView(buffer), end = buffer.byteLength - 22, files = {}, td = new TextDecoder();
+    while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+    if (end < 0) throw new Error('הקובץ אינו קובץ אקסל תקין');
+    for (var i = 0, n = v.getUint16(end + 10, true), p = v.getUint32(end + 16, true); i < n; i++) {
+      var size = v.getUint32(p + 20, true), nameLen = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true);
+      files[td.decode(new Uint8Array(buffer, p + 46, nameLen))] = { method: v.getUint16(p + 10, true), size: size, start: at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true) };
+      p += 46 + nameLen + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    }
+    return function (name) {
+      var f = files[name];
+      if (!f) return Promise.resolve(null);
+      var blob = new Blob([new Uint8Array(buffer, f.start, f.size)]);
+      return (f.method ? new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))) : new Response(blob)).text()
+        .then(function (t) { return new DOMParser().parseFromString(t, 'application/xml'); });
+    };
+  }
+
+  function readWorkbook(buffer) {
+    var get = unzip(buffer), texts = function (el) { return Array.prototype.filter.call(el.getElementsByTagName('t'), function (t) { return t.parentNode.nodeName !== 'rPh'; }).map(function (t) { return t.textContent; }).join(''); };
+    return Promise.all([get('xl/workbook.xml'), get('xl/_rels/workbook.xml.rels'), get('xl/sharedStrings.xml')]).then(function (d) {
+      if (!d[0] || !d[1]) throw new Error('הקובץ אינו קובץ אקסל תקין');
+      var id = d[0].getElementsByTagName('sheet')[0].getAttribute('r:id');
+      var rel = Array.prototype.find.call(d[1].getElementsByTagName('Relationship'), function (r) { return r.getAttribute('Id') === id; }).getAttribute('Target');
+      var shared = d[2] ? Array.prototype.map.call(d[2].getElementsByTagName('si'), texts) : [];
+      return get(rel[0] === '/' ? rel.slice(1) : 'xl/' + rel).then(function (sheet) {
+        return Array.prototype.map.call(sheet.getElementsByTagName('row'), function (row) {
+          var out = [null, null, null, null, null, null, null];
+          Array.prototype.forEach.call(row.getElementsByTagName('c'), function (c) {
+            var ref = c.getAttribute('r'), col = ref.charCodeAt(0) - 65, type = c.getAttribute('t');
+            if (!/^[A-G]\d/.test(ref)) return;
+            var raw = c.getElementsByTagName('v')[0], v = type === 'inlineStr' ? texts(c) : raw ? raw.textContent : null;
+            if (v === null) return;
+            out[col] = type === 's' ? shared[Number(v)] : type === 'inlineStr' || type === 'str' ? v : Number(v);
+          });
+          return out;
+        });
+      });
+    });
+  }
+
+  function importFile(f, status) {
+    status.className = 'soft'; status.textContent = 'קורא את הקובץ';
+    f.arrayBuffer().then(readWorkbook).then(function (rows) {
+      var head = (rows[0] || []).map(function (x) { return String(x === null ? '' : x).trim(); });
+      var bad = FILE_HEADERS.findIndex(function (x, i) { return x !== head[i]; });
+      if (bad >= 0) throw new Error('העמודה ה-' + (bad + 1) + ' בקובץ היא "' + (head[bad] || 'ריקה') + '" במקום "' + FILE_HEADERS[bad] + '". טען את הקובץ במבנה שחשבשבת מייצאת.');
+      // שורות הסיכום שבסוף הדוח הן בלי מפתח פריט
+      var items = rows.slice(1).filter(function (r) { return r[1] !== null && r[1] !== ''; }).map(function (r) { return [String(r[1]), r[2] === null ? '' : String(r[2]), r[3] === null ? '' : String(r[3]), r[0], r[4], r[5], r[6]]; });
+      if (!items.length) throw new Error('אין מוצרים בקובץ');
+      var now = Object.create(null), added = 0;
+      items.forEach(function (r) { now[r[0]] = true; if (catalog.at[r[0]] === undefined) added++; });
+      var gone = catalog.rows.filter(function (r) { return !now[r[0]]; }).length;
+      status.textContent = '';
+      return ask({ title: 'לטעון את רשימת המוצרים?', subject: f.name, body: 'בקובץ ' + kinds(items.length) + '. חדשים: ' + fmt(added) + '. יורדים מהרשימה: ' + fmt(gone) + '.', ok: 'טען' }).then(function (ok) { if (ok) return upload(items, status); });
+    }).catch(function (e) { status.className = 'error'; status.textContent = e.message; });
+  }
+
+  function upload(items, status) {
+    var size = 5000, bar = h('progress', { max: items.length, value: 0 });
+    fill(status, 'שולח לגיליון. אל תסגור את הדף.', bar);
+    var retry = function (fn, left) { return fn().catch(function (e) { if (left && (e.code === 'net' || e.code === 'busy')) return new Promise(function (ok) { setTimeout(ok, 3000); }).then(function () { return retry(fn, left - 1); }); throw e; }); };
+    return retry(function () { return api('importBegin'); }, 2).then(function (b) {
+      var chunk = function (from) {
+        if (from >= items.length) return Promise.resolve();
+        return retry(function () { return api('importChunk', { importId: b.importId, from: from, rows: items.slice(from, from + size) }); }, 3).then(function () { bar.value = from + size; return chunk(from + size); });
+      };
+      return chunk(0).then(function () { return api('importFinish', { importId: b.importId, total: items.length }); });
+    }).then(function (r) {
+      status.textContent = 'נטענו ' + kinds(r.total) + '.';
+      return loadCatalog(r.catalog);
+    }).then(function () { if (screen === 'admin' && adminTab === 'products') { drawAdmin(); toast('רשימת המוצרים עודכנה'); } });
+  }
+
+  /* ================= סריקה ================= */
+  var scanner = null, stream = null, video = null, running = false, timer = 0, camSession = 0, audio = null, lastSeen = {}, candidate = null;
+
+  function beep(good) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(good ? 80 : [80, 60, 80]);
+      if (!audio) return;
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = good ? 1100 : 420; g.gain.value = 0.15;
+      o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + (good ? 0.1 : 0.25));
+    } catch (e) { /* צליל הוא תוספת בלבד */ }
+  }
+
+  function onCode(code) {
+    $('window').classList.add('hit'); setTimeout(function () { $('window').classList.remove('hit'); }, 600);
+    if (assign) {
+      var k = assign; beep(true);
+      return change(k, 'barcode', code).then(function (done) { if (done) assign = null; drawLast(); if (done) openProduct(k); });
+    }
+    if (!catalog.rows.length) { beep(false); toast('רשימת המוצרים עוד לא נטענה'); return; }
+    if (!editable()) { beep(false); return; }
+    var keys = find(code);
+    beep(keys.length === 1);
+    if (keys.length === 1) return count(keys[0], 1);
+    if (!keys.length) return count('?' + code, 1);
+    dialog(function (d) {
+      d.append(top(d, 'הברקוד שייך לכמה מוצרים. איזה מהם?'), h('ul', {}, keys.map(function (k) { return itemRow(k, function () { d.done(k); }); })));
+    }, function (k) { if (k) count(k, 1); });
+  }
+
+  // מחזיר ברקוד תקין בצורה אחידה, או ריק אם ספרת הביקורת שגויה
+  function normalize(code, format) {
+    code = String(code || '').trim();
+    if (/^(EAN_13|EAN_8|UPC_A)$/.test(format)) {
+      if (!/^(\d{8}|\d{12}|\d{13})$/.test(code)) return '';
+      var sum = 0;
+      for (var i = code.length - 2, w = 3; i >= 0; i--, w = 4 - w) sum += Number(code[i]) * w;
+      if ((10 - sum % 10) % 10 !== Number(code[code.length - 1])) return '';
+      // אותו ברקוד אמריקאי נקרא לפעמים עם 0 בהתחלה ולפעמים בלי
+      return code.length === 13 && code[0] === '0' ? code.slice(1) : code;
+    }
+    return code.length >= 3 ? code.slice(0, 60) : '';
+  }
+
+  function onLive(raw, format) {
+    var code = normalize(raw, format), now = Date.now(), active = document.activeElement;
+    if (!code) return;
+    // לא סופרים כשחלון פתוח או בזמן הקלדת כמות. הברקוד שמול המצלמה גם לא ייספר ברגע שהחלון נסגר
+    if (anyDialog() || active && active.tagName === 'INPUT') { if (lastSeen[code]) lastSeen[code] = now; candidate = null; return; }
+    if (lastSeen[code] && now - lastSeen[code] < REPEAT_MS) { lastSeen[code] = now; candidate = null; return; }
+    if (!candidate || candidate.code !== code || now - candidate.at > CONFIRM_GAP_MS) { candidate = { code: code, at: now, reads: 1 }; return; }
+    candidate.reads++; candidate.at = now;
+    if (candidate.reads < CONFIRM_READS) return;
+    candidate = null; lastSeen[code] = now;
+    onCode(code);
+  }
+
+  function nativeDetector() {
+    if (!('BarcodeDetector' in window)) return Promise.resolve(null);
+    return BarcodeDetector.getSupportedFormats().then(function (have) {
+      var want = ['ean_13', 'ean_8', 'upc_a', 'code_128'].filter(function (f) { return have.indexOf(f) >= 0; });
+      return want.indexOf('ean_13') >= 0 ? new BarcodeDetector({ formats: want }) : null;
+    }).catch(function () { return null; });
+  }
+  function startNative(detector) {
+    return navigator.mediaDevices.getUserMedia({ video: CAMERA, audio: false }).then(function (s) {
+      stream = s; video = document.createElement('video');
+      video.muted = true; video.setAttribute('playsinline', ''); video.srcObject = s;
+      $('window').appendChild(video);
+      try { s.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
+      return video.play();
+    }).then(function () { loop(detector, ++camSession); }).catch(function (e) { stopNative(); throw e; });
+  }
+  function loop(detector, mine) {
+    if (mine !== camSession || !video) return;
+    detector.detect(video).then(function (found) {
+      if (mine !== camSession || !video) return;
+      var w = video.videoWidth, hh = video.videoHeight, box = $('window'), scale = Math.max(box.clientWidth / w, box.clientHeight / hh);
+      var halfX = box.clientWidth / (w * scale) / 2, halfY = box.clientHeight / (hh * scale) / 2, best = null, bestD = Infinity;
+      // רק ברקוד שנראה בחלון, והקרוב ביותר למרכז
+      found.forEach(function (b) {
+        var x = (b.boundingBox.x + b.boundingBox.width / 2) / w - 0.5, y = (b.boundingBox.y + b.boundingBox.height / 2) / hh - 0.5;
+        if (Math.abs(x) < halfX && Math.abs(y) < halfY && x * x + y * y < bestD) { best = b; bestD = x * x + y * y; }
+      });
+      if (best) onLive(best.rawValue, best.format.toUpperCase());
+    }).catch(function () { /* פריים שלא היה מוכן */ }).then(function () { if (mine === camSession) timer = setTimeout(function () { loop(detector, mine); }, LOOP_MS); });
+  }
+  function stopNative() {
+    camSession++; clearTimeout(timer);
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    if (video) video.remove();
+    stream = null; video = null;
+  }
+  function getScanner() {
+    if (scanner) return scanner;
+    if (typeof Html5Qrcode === 'undefined') throw new Error('ספריית הסריקה לא נטענה. בדוק את החיבור לאינטרנט.');
+    var F = Html5QrcodeSupportedFormats, box = document.createElement('div');
+    box.id = 'lib'; $('window').insertBefore(box, $('idle'));
+    scanner = new Html5Qrcode('lib', { verbose: false, formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.CODE_128] });
+    return scanner;
+  }
+  function formatName(r) { return (r && r.result && r.result.format && r.result.format.formatName) || ''; }
+  // אייפון ומכשירים בלי סורק מובנה. הרכיב גדול פי 3 ומוקטן בתצוגה, כדי שהפענוח יהיה ברזולוציה גבוהה
+  function startLibrary() {
+    return getScanner().start({ facingMode: 'environment' }, {
+      fps: 12, disableFlip: true, videoConstraints: CAMERA,
+      qrbox: function (w, hh) { return { width: Math.floor(w * 0.98), height: Math.max(50, Math.floor(Math.min(hh, $('window').clientHeight * 3))) }; }
+    }, function (code, result) { onLive(code, formatName(result)); }, function () {});
+  }
+  function setRunning(on) {
+    running = on; $('window').classList.toggle('live', on); $('idle').hidden = on;
+    $('toggle').setAttribute('aria-pressed', String(on)); $('toggleText').textContent = on ? 'כבה סורק' : 'הדלק סורק';
+  }
+  function start() {
+    $('camError').hidden = true;
+    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (audio && audio.state === 'suspended') audio.resume();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('הדפדפן לא תומך במצלמה'));
+    return nativeDetector().then(function (d) { return d ? startNative(d) : startLibrary(); }).then(function () { setRunning(true); if (screen !== 'scan') return stop(); });
+  }
+  function stop() {
+    var lib = scanner && scanner.isScanning ? scanner.stop().then(function () { scanner.clear(); }) : Promise.resolve();
+    stopNative(); candidate = null;
+    return lib.catch(function () {}).then(function () { setRunning(false); });
+  }
+  function camError(err) {
+    var raw = String((err && (err.message || err.name)) || err || 'שגיאה לא ידועה'), text = 'לא הצלחתי להפעיל את המצלמה.';
+    if (/NotAllowed|Permission|denied/i.test(raw)) text = 'הגישה למצלמה לא אושרה. אשר מצלמה בהגדרות האתר בדפדפן ונסה שוב.';
+    else if (/NotFound|no camera/i.test(raw)) text = 'לא נמצאה מצלמה במכשיר.';
+    else if (/NotReadable|in use/i.test(raw)) text = 'המצלמה תפוסה. סגור אפליקציות אחרות שמשתמשות בה ונסה שוב.';
+    $('camError').textContent = text + ' (' + raw + ')'; $('camError').hidden = false; $('photoBox').hidden = false;
+  }
+  function toggleCamera(on) {
+    $('toggle').disabled = true;
+    return Promise.resolve().then(on ? start : stop).catch(camError).then(function () { $('toggle').disabled = false; });
+  }
+  function startCamera() { if (!running && !$('toggle').disabled) toggleCamera(true); }
+
+  /* ================= כניסה והפעלה ================= */
+  function showLogin(message) {
+    if (running) stop();
+    document.querySelectorAll('dialog').forEach(function (d) { d.close(); });
+    if (session) $('user').value = session.user.username;
+    session = null; booted++; busy = false; clearTimeout(sendTimer); sendTimer = 0; clearTimeout(adminTimer);
+    localStorage.removeItem('sl-session');
+    $('app').hidden = true; $('login').hidden = false; $('loginError').textContent = message || ''; $('pass').value = '';
+  }
+
+  function boot() {
+    booted++; busy = false; loadingCatalog = false; pending = 0;
+    $('login').hidden = true; $('app').hidden = false;
+    st = Object.assign({ n: 0, queue: [], rows: [], rev: -1, seq: 0, changes: {}, lasts: [], countId: 0, locked: false }, load('sl-state-' + session.user.username, {}));
+    rebuild(); go('scan');
+    var mine = booted;
+    dbGet('catalog').then(function (c) { if (mine !== booted) return; if (c && !catalog.id) setCatalog(c.id, c.rows); return sync(); });
+  }
+
+  $('login').onsubmit = function (e) {
+    e.preventDefault();
+    $('enter').disabled = true; $('loginError').textContent = '';
+    api('login', { username: $('user').value, password: $('pass').value }).then(function (r) {
+      $('pass').value = ''; session = { token: r.token, user: r.user }; keep('sl-session', session); boot();
+    }).catch(function (e) { $('loginError').textContent = e.message === 'הנתונים שהתקבלו אינם תקינים' ? 'בשרת מותקנת גרסה ישנה' : e.message; }).then(function () { $('enter').disabled = false; });
+  };
+  $('exit').onclick = function () {
+    ask({ title: 'לצאת מהאפליקציה?', body: st.queue.length ? st.queue.length + ' פעולות עוד לא נשלחו. הן נשמרות בטלפון ויישלחו כשתיכנס שוב מאותו מכשיר.' : 'הספירה שלך שמורה בגיליון.', ok: 'יציאה' }).then(function (ok) { if (ok) showLogin(''); });
+  };
+  $('link').onclick = function () { failures = 0; sync(); };
+  $('toggle').onclick = function () { toggleCamera(!running); };
+  var qTimer;
+  $('q').oninput = function () { clearTimeout(qTimer); qTimer = setTimeout(drawSearch, 150); };
+  $('mq').oninput = drawMine;
+  $('photo').onchange = function () {
+    var file = this.files[0]; this.value = '';
+    if (!file) return;
+    stop().then(function () { return getScanner().scanFileV2(file, false); }).then(function (r) {
+      var code = normalize(r.decodedText, formatName(r));
+      if (!code) throw new Error('ספרת ביקורת שגויה');
+      $('camError').hidden = true; onCode(code);
+    }).catch(function () { $('camError').textContent = 'לא זוהה ברקוד בתמונה. צלם מקרוב, ישר ובאור טוב.'; $('camError').hidden = false; });
+  };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (running) stop(); if (st && st.queue.length) sync(); }
+    else if (session) { sync(); if (screen === 'admin' && adminTab === 'dash') drawAdmin(); }
+  });
+  window.addEventListener('online', function () { failures = 0; sync(); });
+
+  // שתי לשוניות פתוחות במקביל היו מתערבבות זו בזו
+  function single(run) {
+    if (!navigator.locks) return run();
+    navigator.locks.request('shoplight', { ifAvailable: true }, function (lock) {
+      if (!lock) { fill(document.body, h('p', { class: 'empty', style: 'padding:40px 20px' }, 'האפליקציה כבר פתוחה בלשונית אחרת. סגור את הלשונית הזו.'), h('p', { style: 'text-align:center' }, h('button', { class: 'btn', type: 'button', onclick: function () { location.reload(); } }, 'נסה שוב'))); return; }
+      run();
+      return new Promise(function () {});
+    });
+  }
+  $('logo').src = document.querySelector('#login img').src;
+  single(function () { if (session) boot(); else showLogin(''); });
+})();
+</script>
+</body>
+</html>
